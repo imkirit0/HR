@@ -3,7 +3,7 @@ import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase/browser';
 
-const DEMO = [['neha', 'HR Executive'], ['priya', 'Department Manager'], ['rahul', 'Employee'], ['fathima', 'Area Coordinator'], ['sneha', 'Payroll Officer'], ['rajesh', 'Finance Head (checker)'], ['meera', 'HR Head'], ['divya', 'Recruitment'], ['anjali', 'Reception'], ['anil', 'Management'], ['deepak', 'System Administrator'], ['admin', 'Super Admin']];
+const DEMO = [['admin', 'Super Admin'], ['meera', 'HR'], ['priya', 'Department Manager'], ['fathima', 'Area Coordinator'], ['anjali', 'Reception'], ['aisha', 'Employee']];
 
 function Login() {
   const next = useSearchParams().get('next'); const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);

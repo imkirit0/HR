@@ -54,8 +54,8 @@ test('role boundaries (PRD 4.3)', () => S(async () => {
   assert.equal((await handle(reception, 'GET', ['r', 'visit'])).rows.length > 0, true);
   const mgmt = await handle(as('Anil'), 'GET', ['r', 'employee', String(db.one('employee', e => e.name.startsWith('Rahul')).id)]); // management: work fields only
   assert.equal(mgmt.ctc, undefined); assert.equal(mgmt.pan, undefined); assert.equal(mgmt.dob, undefined);
-  const pay = await handle(as('Sneha'), 'GET', ['r', 'employee', String(db.one('employee', e => e.name.startsWith('Rahul')).id)]); // payroll: bank and statutory, not private details
-  assert.ok(pay.ctc > 0); assert.match(pay.bank_account, /^••••/); assert.equal(pay.dob, undefined); assert.equal(pay.private_address, undefined);
+  const hr = await handle(as('Meera'), 'GET', ['r', 'employee', String(db.one('employee', e => e.name.startsWith('Rahul')).id)]); // HR: everything, bank masked until revealed
+  assert.ok(hr.ctc > 0); assert.match(hr.bank_account, /^••••/); assert.ok(hr.dob); assert.ok(hr.private_address);
   const c = E.create(as('Rahul'), 'case', { name: 'Workplace concern', kind: 'grievance', description: 'Test' }); // confidential cases: owner + case team only
   assert.equal((await handle(as('Neha'), 'GET', ['r', 'case'])).rows.length, 0); assert.equal((await handle(as('Anaswer'), 'GET', ['r', 'case'])).rows.length, 0);
   assert.equal((await handle(as('Meera'), 'GET', ['r', 'case'])).rows.length, 1); assert.equal((await handle(as('Rahul'), 'GET', ['r', 'case', String(c.id)])).name, 'Workplace concern');
@@ -78,13 +78,13 @@ test('everyday flows through the API: leave, check-in, expense, visitor, ticket,
   const v2 = await H(rahul, 'POST', ['r', 'visit', String(v.id), 'do', 'approve'], {}); assert.equal(v2.state, 'checked_in'); assert.match(v2.pass_code, /^[A-Z0-9]{6}$/);
   const t = await H(rahul, 'POST', ['r', 'ticket'], { name: 'Payslip question', category: 'payroll' }); assert.ok(t.sla_due); assert.equal(t.state, 'new');
   await H(rahul, 'POST', ['thread', 'ticket', String(t.id)], { kind: 'message', body: 'Please check my LWP days' }); assert.equal((await H(rahul, 'GET', ['thread', 'ticket', String(t.id)])).messages[0].body, 'Please check my LWP days');
-  const offer = db.one('offer', o => o.state === 'in_approval'); await H(as('Meera'), 'POST', ['approvals', 'decide'], { id: db.one('approval', a => a.record === offer.id).id, decision: 'approve' }); assert.equal(db.get('offer', offer.id).state, 'approved');
-  const sent = await H(as('Divya'), 'POST', ['r', 'offer', String(offer.id), 'do', 'send'], {}); assert.equal(sent.state, 'sent'); assert.equal(sent.token, undefined); // the link token is never sent to the browser
+  const offer = db.one('offer', o => o.state === 'in_approval'); await H(as('Anaswer'), 'POST', ['approvals', 'decide'], { id: db.one('approval', a => a.record === offer.id).id, decision: 'approve' }); assert.equal(db.get('offer', offer.id).state, 'approved');
+  const sent = await H(as('Meera'), 'POST', ['r', 'offer', String(offer.id), 'do', 'send'], {}); assert.equal(sent.state, 'sent'); assert.equal(sent.token, undefined); // the link token is never sent to the browser
   const tok = db.get('offer', offer.id).token; assert.throws(() => portal('nope'), /not valid/); assert.throws(() => portal(tok, { action: 'accept' }), /privacy notice/);
   const pr = portal(tok, { action: 'change', note: 'Could the joining date move by a week?' }); assert.equal(pr.offer.state, 'change_requested');
-  const rev = await H(as('Divya'), 'POST', ['r', 'offer', String(offer.id), 'do', 'revise'], {}); assert.equal(rev.state, 'withdrawn'); const v2o = db.one('offer', o => o.previous === offer.id); assert.equal(v2o.version, 2); assert.equal(v2o.state, 'draft');
+  const rev = await H(as('Meera'), 'POST', ['r', 'offer', String(offer.id), 'do', 'revise'], {}); assert.equal(rev.state, 'withdrawn'); const v2o = db.one('offer', o => o.previous === offer.id); assert.equal(v2o.version, 2); assert.equal(v2o.state, 'draft');
   const dev = db.one('device', d => d.name === 'Kochi main entry'); const r = devicePush(dev.key, [{ user_id: '110', at: '2026-11-16T15:59:00' }, { user_id: '110', at: '2026-11-16T15:59:00' }, { user_id: '999', at: '2026-11-16T16:00:00' }]);
   assert.deepEqual(r, { saved: 2, duplicates: 1, unmapped: 1 }); assert.throws(() => devicePush('wrong', []), /Unknown device/);
   const sep = db.one('separation', s => s.state === 'accepted'); assert.equal(db.get('employee', sep.employee).state, 'notice'); assert.ok(sep.ff_due > sep.lwd);
-  await assert.rejects(async () => H(as('Sneha'), 'POST', ['r', 'separation', String(sep.id), 'do', 'compute_ff'], {}), /not possible|Clearance/);
+  await assert.rejects(async () => H(as('Meera'), 'POST', ['r', 'separation', String(sep.id), 'do', 'compute_ff'], {}), /not possible|Clearance/);
 }));

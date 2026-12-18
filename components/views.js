@@ -127,7 +127,7 @@ function List({ menu, m, rows, st, setQ, sel, setSel, open }) {
   const sum = rs => (menu.sum ? rs.reduce((s, r) => s + (r[menu.sum] || 0), 0) : null);
   const row = r => <tr key={r.id} className={`rec ${sel.includes(r.id) ? 'sel' : ''}`} onClick={() => nav.go(open(r))}>
     <td onClick={e => e.stopPropagation()} style={{ width: 36 }}><input type="checkbox" className="check" aria-label={`Select ${r._name}`} checked={sel.includes(r.id)} onChange={e => setSel(e.target.checked ? [...sel, r.id] : sel.filter(i => i !== r.id))} /></td>
-    {cols.map(c => <td key={c} className={isNum(c) ? 'r' : ''}>{c === 'name' || (c === cols[0] && !cols.includes('name')) ? <Link href={open(r)} className="b" onClick={e => e.stopPropagation()}><Cell {...{ m, col: c, r }} /></Link> : <Cell {...{ m, col: c, r }} />}</td>)}</tr>;
+    {cols.map(c => <td key={c} className={isNum(c) ? 'r' : ''}>{c === 'name' || (c === cols[0] && !cols.includes('name')) ? <Link href={open(r)} className="b" onClick={e => e.stopPropagation()}>{m.fields[c]?.type === 'm2o' ? (r._n?.[c] ?? '-') : <Cell {...{ m, col: c, r }} />}</Link> : <Cell {...{ m, col: c, r }} />}</td>)}</tr>;
   return <div className="table-wrap" data-density={cfg?.compact ? 'compact' : ''}><table className="list cards">
     <thead><tr><th style={{ width: 36 }}><input type="checkbox" className="check" aria-label="Select all" checked={rows.length > 0 && sel.length === rows.length} onChange={e => setSel(e.target.checked ? rows.map(r => r.id) : [])} /></th>
       {cols.map(c => <th key={c} className={isNum(c) ? 'r' : ''} onClick={() => sort(c)} aria-sort={ok === c ? (od === 'desc' ? 'descending' : 'ascending') : undefined}>{label(c).toUpperCase()}{ok === c ? (od === 'desc' ? ' ↓' : ' ↑') : ''}</th>)}
@@ -197,7 +197,7 @@ const measureOf = (menu, m) => (menu.measure ? { key: menu.measure, label: m.fie
 const agg = (rs, ms) => (ms ? rs.reduce((s, r) => s + (r[ms.key] || 0), 0) : rs.length);
 function Pivot({ menu, m, rows, st, setQ }) {
   const nav = useNav(); const g = st.g || menu.groups?.[0] || (m.states ? 'state' : Object.keys(m.fields)[0]); const g2 = nav.q.get('g2'); const [useSum, setUseSum] = useState(true); const ms = useSum ? measureOf(menu, m) : null;
-  const opts = [...(menu.groups || []), ...(m.states ? ['state'] : [])]; const lab = k => (k === 'state' ? 'Status' : m.fields[k]?.label);
+  const opts = [...new Set([...(menu.groups || []), ...(m.states ? ['state'] : [])])]; const lab = k => (k === 'state' ? 'Status' : m.fields[k]?.label);
   const rk = [...new Set(rows.map(r => groupLabel(m, g, r)))].sort(); const ck = g2 ? [...new Set(rows.map(r => groupLabel(m, g2, r)))].sort() : [];
   const cell = (a, b) => rows.filter(r => groupLabel(m, g, r) === a && (!b || groupLabel(m, g2, r) === b)); const f = v => (ms?.money ? inr(v) : Math.round(v * 100) / 100);
   return <div><div className="row pad wrap"><label className="row">Rows<select className="select" style={{ width: 170 }} value={g} onChange={e => setQ({ g: e.target.value })}>{opts.map(k => <option key={k} value={k}>{lab(k)}</option>)}</select></label>
@@ -211,7 +211,7 @@ function Pivot({ menu, m, rows, st, setQ }) {
 function Graph({ menu, m, rows, st, setQ }) {
   const g = st.g || menu.groups?.[0] || (m.states ? 'state' : 'name'); const ms = measureOf(menu, m); const by = new Map(); for (const r of rows) { const k = groupLabel(m, g, r); (by.get(k) || by.set(k, []).get(k)).push(r); }
   const data = [...by.entries()].map(([label, rs]) => ({ label, value: agg(rs, ms) })).sort((a, b) => b.value - a.value); const max = Math.max(1, ...data.map(d => d.value));
-  return <div className="pad24"><div className="row" style={{ marginBottom: 16 }}><h3 className="grow">{ms ? `${ms.label} by ` : 'Count by '}{g === 'state' ? 'status' : m.fields[g]?.label.toLowerCase()}</h3><select className="select" aria-label="Group by" style={{ width: 190 }} value={g} onChange={e => setQ({ g: e.target.value })}>{[...(menu.groups || []), ...(m.states ? ['state'] : [])].map(k => <option key={k} value={k}>{k === 'state' ? 'Status' : m.fields[k]?.label}</option>)}</select></div>
+  return <div className="pad24"><div className="row" style={{ marginBottom: 16 }}><h3 className="grow">{ms ? `${ms.label} by ` : 'Count by '}{g === 'state' ? 'status' : m.fields[g]?.label.toLowerCase()}</h3><select className="select" aria-label="Group by" style={{ width: 190 }} value={g} onChange={e => setQ({ g: e.target.value })}>{[...new Set([...(menu.groups || []), ...(m.states ? ['state'] : [])])].map(k => <option key={k} value={k}>{k === 'state' ? 'Status' : m.fields[k]?.label}</option>)}</select></div>
     <div className="bars">{data.map(d => <button key={d.label} className="b1" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left' }} title="Open the underlying list" onClick={() => setQ({ v: 'list', g: null, fac: JSON.stringify([...st.fac, ...(d.label === 'Not set' || g === 'state' ? [] : [[g, d.label]])]) })}><span className="ellipsis">{d.label}</span><i style={{ width: `${(d.value / max) * 100}%` }} /><span className="num">{ms?.money ? inr(d.value) : d.value}</span></button>)}</div></div>;
 }
 function ActivityBoard({ model }) { // FR-25.4: rows are records, columns activity types, cells coloured by due state

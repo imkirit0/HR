@@ -13,7 +13,7 @@ export const APPS = [
     { key: 'departments', label: 'Departments', screen: 'departments' },
     { key: 'org', label: 'Org Chart', screen: 'orgchart' },
     { key: 'separations', label: 'Separations', model: 'separation', roles: [...HR, 'pf', 'dm'], cols: ['employee', 'reason', 'resigned_on', 'lwd', 'ff_due', 'ff_amount'], filters: [F('open', 'In progress', [['state', 'not in', ['ff_paid', 'withdrawn']]])], defaults: { f: 'open' } },
-    { key: 'resign', label: 'My Resignation', model: 'separation', base: mine, cols: ['reason', 'resigned_on', 'lwd'], hideFor: HR },
+    { key: 'resign', label: 'My Resignation', model: 'separation', base: mine, cols: ['reason', 'resigned_on', 'lwd'] },
     { key: 'reporting', label: 'Reporting', model: 'employee', views: ['pivot', 'graph'], roles: [...HR, 'mg'], groups: ['department', 'location', 'employee_type', 'manager'], defaults: { g: 'department' } },
     { key: 'exit', label: 'Exit Trends', screen: 'exittrends', roles: [...HR, 'mg', 'dm'], group: 'Exit' },
     { key: 'exitfb', label: 'Exit Feedback', model: 'exit_feedback', group: 'Exit', cols: ['employee', 'reason', 'role', 'management', 'compensation', 'growth', 'interview'] },
