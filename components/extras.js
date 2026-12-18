@@ -53,7 +53,7 @@ export function EmployeeTabs({ m, rec, draft, set, canWrite, tab, setTab, toast,
         <div><div className="sect">SKILLS</div>{skills.length ? skills.map((s, i) => <div key={i} style={{ marginBottom: 12 }}><div className="row"><span className="grow">{s.skill}</span><span className="muted">{s.level}</span></div><div className="meter"><i style={{ width: `${LEVEL[s.level] || 50}%` }} /></div></div>) : <p className="muted">No skills recorded.</p>}</div></div>}
       {fs && <><div className="fgrid" style={{ padding: 0 }}>{fs.map(n => <Field key={n} m={m} name={n} {...{ rec, draft, set, canWrite }} />)}</div>{lock && <p className="muted" style={{ marginBottom: 0 }}><Icon name="lock" size={13} /> Restricted. Masked values show the last four digits; every reveal is logged.</p>}</>}
       {name === 'Skills' && <Lines value={skills} readOnly={!canSkill} onChange={v => set('skills', v)} add="Add skill" cols={[{ name: 'type', label: 'Type', type: 'sel', options: ['technical', 'teaching', 'language', 'soft'] }, { name: 'skill', label: 'Skill', w: 200 }, { name: 'level', label: 'Level', type: 'sel', options: ['Beginner', 'Intermediate', 'Advanced', 'Expert', 'Fluent', 'Native'] }, { name: 'assessed', label: 'Last assessed', type: 'date' }]} />}
-      {name === 'Documents' && <EmployeeDocs id={rec.id} canVerify={isHR(me) && rec.id !== me.employee} />}
+      {name === 'Documents' && <EmployeeDocs id={rec.id} canVerify={isHR(me) && rec.id !== me.employee} canAdd={isHR(me) || rec.id === me.employee} />}
       {name === 'Reporting Line' && <div className="stack" style={{ alignItems: 'flex-start' }}>
         {rec.manager && <Link href={`/r/employee/${rec.manager}`} className="card pad row"><Avatar name={rec._n.manager} size={36} /><span><b>{rec._n.manager}</b><br /><span className="muted">Manager</span></span></Link>}
         <div className="card pad row" style={{ borderColor: 'var(--navy)', marginLeft: 28 }}><Avatar name={rec.name} size={36} /><span><b>{rec.name}</b><br /><span className="muted">{rec.job_title}</span></span></div>
@@ -61,7 +61,7 @@ export function EmployeeTabs({ m, rec, draft, set, canWrite, tab, setTab, toast,
         <Link href={`/a/employees/org?focus=${rec.id}`}>Open the full org chart</Link></div>}
     </div></>;
 }
-function EmployeeDocs({ id, canVerify }) {
+function EmployeeDocs({ id, canVerify, canAdd }) {
   const { toast } = useApp(); const { data, reload } = useLoad(() => api('r/document', { query: { domain: [['employee', '=', id]] } }), [id]); const [n, setN] = useState(null);
   const setStatus = (d, status) => api(`r/document/${d.id}`, { method: 'PATCH', body: { status } }).then(() => { toast(`Document ${status}`); reload(); }).catch(e => toast(e.message, { error: true }));
   const add = async () => { try { await api('r/document', { method: 'POST', body: { ...n, employee: id } }); setN(null); reload(); toast('Document added'); } catch (e) { toast(e.message, { error: true }); } };
@@ -69,7 +69,7 @@ function EmployeeDocs({ id, canVerify }) {
     <tbody>{(data?.rows || []).map(d => <tr key={d.id}><td><Link className="b" href={`/r/document/${d.id}`}>{d.name}</Link>{d.file && <a href={`/api/file/${d.file}`} target="_blank" rel="noreferrer" style={{ marginLeft: 8 }}><Icon name="clip" size={14} /></a>}</td><td>{title(d.category)}</td><td><Chip tone={{ verified: 'success', rejected: 'danger', pending: 'warning' }[d.status]}>{title(d.status)}</Chip></td><td>{fdate(d.expiry)}</td><td>v{d.version}</td>
       <td>{canVerify && d.status === 'pending' && <span className="row"><button className="btn sm success" onClick={() => setStatus(d, 'verified')}>Verify</button><button className="btn sm danger" onClick={() => setStatus(d, 'rejected')}>Reject</button></span>}</td></tr>)}</tbody></table></div>
     {data && !data.rows.length && <p className="muted">No documents yet.</p>}
-    <button className="btn sm" style={{ marginTop: 12 }} onClick={() => setN({ category: 'identity' })}><Icon name="plus" size={14} />Add document</button>
+    {canAdd && <button className="btn sm" style={{ marginTop: 12 }} onClick={() => setN({ category: 'identity' })}><Icon name="plus" size={14} />Add document</button>}
     {n && <Dialog title="Add document" onClose={() => setN(null)} footer={<><button className="btn" onClick={() => setN(null)}>Cancel</button><button className="btn primary" disabled={!n.name} onClick={add}>Add</button></>}><div className="stack">
       <div><label className="lbl">Name</label><input className="input" value={n.name || ''} onChange={e => setN({ ...n, name: e.target.value })} /></div>
       <div><label className="lbl">Category</label><Input f={{ type: 'sel', options: ['identity', 'address', 'education', 'experience', 'contract', 'certificate', 'other'] }} value={n.category} onChange={v => setN({ ...n, category: v })} /></div>

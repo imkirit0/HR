@@ -143,3 +143,17 @@ test('six roles: HR does everything HR, Super Admin makes the big approvals', ()
   // old role codes can no longer be granted
   await assert.rejects(async () => rpc.userSave(su, { name: 'X', login: 'x.test@gteceducation.com', password: 'longenough', roles: ['pf'] }), /Unknown role/);
 }));
+
+test('eSSL X990 (ADMS iclock) push: parsed, matched by serial and PIN, duplicates skipped', () => S(() => {
+  const dev = db.one('device', d => d.serial); const e = db.one('employee', x => x.device_user_id);
+  const log = `${e.device_user_id}\t2026-11-16 09:01:05\t0\t1\t0\t0\r\n${e.device_user_id}\t2026-11-16 18:02\t1\t1\n${e.device_user_id}\t2026-11-16 18:02\t1\t1\nnot a punch\n`;
+  assert.deepEqual(hr.parseAttlog(log).map(p => [p.at, p.point]), [['2026-11-16T09:01:05', 'in'], ['2026-11-16T18:02:00', 'out'], ['2026-11-16T18:02:00', 'out']]);
+  assert.deepEqual(hr.iclockPush(dev.serial, log), { saved: 2, duplicates: 1, unmapped: 0 });
+  assert.equal(hr.iclockPush(dev.serial, log).saved, 0); // the terminal resends after a lost OK: nothing doubles
+  assert.throws(() => hr.iclockPush('SOMEONE-ELSES', log), /Unknown device serial/);
+}));
+
+test('an employee adds documents only to their own record', () => S(() => {
+  assert.throws(() => E.create(as('Aisha'), 'document', { name: 'Aadhaar', employee: emp('Suresh').id }), /only create this for yourself/);
+  assert.equal(E.create(as('Aisha'), 'document', { name: 'Aadhaar', employee: emp('Aisha').id }).employee, emp('Aisha').id);
+}));

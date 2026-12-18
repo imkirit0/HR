@@ -37,6 +37,19 @@ Demo accounts are listed on the sign-in page (set `NEXT_PUBLIC_DEMO_LOGINS=1`). 
    `user` record with role `su` (the seed script shows the shape).
 5. Schedule a daily call to `GET /api/cron` with `Authorization: Bearer $CRON_SECRET` (reminders also run opportunistically, at most hourly, while people use the app).
 
+## Connect an eSSL X990-C fingerprint terminal
+
+1. In the app, Super Admin: **Attendance > Devices > New**, enter the terminal's **serial number** exactly as shown on
+   the device (Menu > System Info > Device Info), its location and whether it is an entry, exit or both-ways point.
+2. For each employee, set **Biometric device user ID** (employee record > **HR Settings** tab) to the user ID they are enrolled under on the terminal.
+3. On the terminal: **Menu > Comm. > Cloud Server Setting** (called ADMS on some firmware): server address = the
+   app's host name or IP, port = the app's port (3000 locally, 443 with HTTPS when hosted), enable domain name if using a host name.
+4. The terminal connects, appears **Online** under Devices, and every punch arrives within seconds. Punches whose user ID
+   is not mapped to an employee are kept and flagged *unmapped*; fix the employee's ID and they count.
+
+The terminal is identified only by its serial number (the ADMS protocol has no password), so keep it on the office
+network or behind a VPN/firewall rule that only lets the terminal reach `/iclock`.
+
 ## How it is built
 
 - `lib/server/models.js`: every record type declared once (fields, states, actions, access per role, PII category).
@@ -76,8 +89,8 @@ These need a decision, a provider or hardware that the PRD lists as open (Sectio
   is connected. In-app notifications work. Portal OTP login depends on the same providers; the portal uses an expiring link.
 - **E-signature, GEMS ERP sync, bank status feedback, statutory portal filing, LMS, email-account provisioning**: not connected.
   The bank file is a generic CSV export.
-- **Biometric devices**: a push endpoint (`POST /api/device/push`) and device health screen exist; vendor-specific
-  connectors depend on Q-04 / Q-05.
+- **Biometric devices**: eSSL / ZKTeco terminals (e.g. eSSL X990-C) push over ADMS to `/iclock/cdata`; other devices
+  can use the generic JSON endpoint (`POST /api/device/push`). Server-to-device commands (adding users, fingerprints) are not built.
 - **Payslip PDF**: payslips print to PDF from the browser; password-protected PDF generation is not built.
 - **Statutory maths**: PF, ESI, PT, TDS and gratuity follow the seeded settings, which are *proposed* values. Have the
   payroll and legal advisers validate them (and run the two parallel payroll runs the PRD requires) before real use.
