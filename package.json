@@ -1,0 +1,27 @@
+{
+  "name": "gtec-hrms",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "G-TEC HRMS - Human Resource Management System (PRD v2.0) on Next.js + Supabase",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "seed": "node --env-file=.env.local scripts/seed.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.119.0",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "supabase": "^3.1.0"
+  }
+}

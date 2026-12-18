@@ -1,0 +1,7 @@
+node_modules
+.next
+.env*.local
+graphify-out/cache
+supabase/.temp
+supabase/.branches
+.next-dev.log

@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "app/globals.css"
+        ],
+        "createdAt": "2026-11-16T13:16:26.914Z",
+        "reason": "agent triage: PRD mockups specify these accents (red underline on active top menu per PRD 7.2, underlined tabs in Figure 2, coloured top edge on leave balance cards in Figure 3); user has not confirmed"
+      }
+    ]
+  }
+}
