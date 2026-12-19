@@ -3,56 +3,32 @@
 // Entry/Exit day view (Fig 5) and kiosk. Payroll, settings and the rest live in screens2.js.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { api, x, useLoad, useApp, useNav, Icon, Avatar, Chip, StateChip, Skeleton, Empty, ErrorBanner, Dialog, Input, FileInput, downloadCsv, fdate, fdt, inr, title, tone, today, addDays, pad, period } from './core';
+import { api, x, useLoad, useApp, useNav, Icon, Avatar, Chip, StateChip, Skeleton, Empty, ErrorBanner, Dialog, Input, Select, FileInput, downloadCsv, fdate, fdt, inr, title, tone, today, addDays, pad, period } from './core';
 import { MonthGrid } from './views';
 import { SCREENS2 } from './screens2';
 
 const isHR = me => ['su', 'hh', 'ho'].some(r => me.roles.includes(r));
 const hm = m => `${Math.floor(m / 60)}h ${pad(Math.round(m % 60))}m`;
-const localNow = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
 export const Panel = ({ title: t, children, action }) => <div className="card pad"><div className="row" style={{ marginBottom: 10 }}><h3 className="grow" style={{ fontSize: 15 }}>{t}</h3>{action}</div>{children}</div>;
 export const Head = ({ title: t, children }) => <div className="cpanel"><h1 className="crumbs">{t}</h1>{children}</div>;
 
-// ============================== ESS and manager home (FR-07.6, FR-07.8) ==============================
-function CheckIn({ day, reload }) {
-  const { toast } = useApp(); const [busy, setBusy] = useState(false); const [clock, setClock] = useState(day.time);
-  useEffect(() => { const t = setInterval(() => setClock(new Date().toTimeString().slice(0, 5)), 20000); return () => clearInterval(t); }, []);
-  const go = async () => { setBusy(true);
-    const send = async pos => { try { const r = await x('punch', pos || {}, { queue: { at: localNow() } }); toast(r.queued ? 'No connection. Saved on this device and will sync with the original time.' : `Checked ${r.point === 'in' ? 'in' : 'out'} at ${r.time}`); reload(); } catch (e) { toast(e.message, { error: true }); } setBusy(false); };
-    if (day.geofence && navigator.geolocation) navigator.geolocation.getCurrentPosition(p => send({ lat: p.coords.latitude, lng: p.coords.longitude }), () => { toast('Location access is needed to check in at this site. Allow it in your browser and try again.', { error: true }); setBusy(false); }, { timeout: 8000 });
-    else send(); };
-  return <div className="card pad center"><div className="muted">{fdate(day.date, true)}{day.shift ? `, ${day.shift}` : ''}</div><div className="num" style={{ font: '700 44px var(--font-head)' }} aria-live="off">{clock}</div>
-    <button className={`checkbtn ${day.open ? 'out' : ''}`} disabled={busy} onClick={go}><span>{day.open ? 'Check out' : 'Check in'}<small>{day.open ? `In since ${day.open}` : day.minutes ? `${hm(day.minutes)} so far today` : 'Not checked in yet'}</small></span></button>
-    <div className="muted row" style={{ justifyContent: 'center' }}><Icon name="pin" size={14} />{day.geofence ? `Check-in works inside the ${day.location} geofence` : day.location || 'Any location'}</div></div>;
-}
-export function EssHome() {
-  const { me, toast } = useApp(); const { data, reload, error } = useLoad(() => x('ess'), []);
-  if (error) return <ErrorBanner error={error} retry={reload} />; if (!data) return <div className="card"><Skeleton rows={4} /></div>; if (data.none) return null;
-  const ack = n => x('acknowledge', { model: n.model, id: n.id }).then(() => { toast('Acknowledged'); reload(); }).catch(e => toast(e.message, { error: true }));
-  return <section aria-label="My day"><h1 style={{ fontSize: 22, marginBottom: 12 }}>Hi, {data.name}</h1>
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 16, alignItems: 'start' }}>
-      <CheckIn day={data.day} reload={reload} />
-      <div className="stack">
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          {data.balances.slice(0, 3).map(b => <Link key={b.type} href="/a/timeoff/mine" className="card kpi"><small>{b.name}</small><b className="num" style={{ color: b.color }}>{b.unlimited ? b.taken : b.remaining} <span style={{ fontSize: 15 }}>days</span></b></Link>)}
-          <Link href={data.payslip ? `/payslip/${data.payslip.id}` : '/a/payroll/payslips'} className="card kpi"><small>{data.payslip ? `${period(data.payslip.period)} payslip` : 'Payslip'}</small><b>{data.payslip ? 'Ready' : 'None yet'}</b></Link></div>
-        <div className="row wrap"><Link className="btn primary" href="/a/timeoff/mine?new=1">Apply for leave</Link><Link className="btn" href="/r/ticket/new">Raise a ticket</Link>{data.approvals > 0 && <Link className="btn" href="/a/approvals/inbox">{data.approvals} to approve</Link>}</div>
-      </div>
-      <div className="stack">
-        <Panel title={`${data.tasks.length} task${data.tasks.length === 1 ? '' : 's'}`}>{data.tasks.map(t => <Link key={t.id} href={t.link} className="act"><Chip tone={t.overdue ? 'danger' : 'info'}>{fdate(t.due, true)}</Chip><span>{t.summary}</span></Link>)}{!data.tasks.length && <span className="muted">Nothing waiting for you.</span>}</Panel>
-        {data.notices.length > 0 && <Panel title="Announcements">{data.notices.map(n => <div key={n.model + n.id} className="act" style={{ alignItems: 'flex-start' }}><Icon name="megaphone" size={16} style={{ marginTop: 3 }} /><span className="grow"><b>{n.title}</b>{n.body && <div className="muted">{n.body}</div>}</span>{n.ack_required && (n.acked ? <Chip tone="success">Acknowledged</Chip> : <button className="btn sm" onClick={() => ack(n)}>Acknowledge</button>)}</div>)}</Panel>}
-      </div>
-      {data.team && <Panel title="My team today" action={<Link href="/a/dashboards/team">Team dashboard</Link>}>
-        {[['in', 'Inside', 'success'], ['leave', 'On leave', 'info'], ['out', 'Not in', '']].map(([k, l, t]) => <div key={k} className="row wrap" style={{ padding: '4px 0' }}><Chip tone={t}>{l} {data.team[k].length}</Chip>{data.team[k].map(p => <Link key={p.id} href={`/r/employee/${p.id}`} title={p.name}><Avatar name={p.name} size={26} /></Link>)}</div>)}
-        {data.probation.map(p => <div key={p.id} className="act"><Chip tone="warning">Probation ends {fdate(p.date, true)}</Chip><Link href={`/r/employee/${p.id}`}>{p.name}</Link></div>)}</Panel>}
-    </div></section>;
-}
 export function EmployeePanel() { // FR-24.2 search panel with live counts (Fig 1, marker 3)
   const nav = useNav(); const { data } = useLoad(() => x('searchPanel'), []); const d = nav.q.get('d'), l = nav.q.get('l');
   if (!data) return <aside className="spanel"><Skeleton rows={8} /></aside>;
-  const tree = (parent, depth) => data.departments.filter(z => (z.parent || null) === parent).map(z => <div key={z.id}><button className={String(z.id) === d ? 'on' : ''} style={{ paddingLeft: 10 + depth * 16 }} onClick={() => nav.setQ({ d: String(z.id) === d ? null : z.id })}><span>{z.name}</span><span className="num">{z.count}</span></button>{tree(z.id, depth + 1)}</div>);
-  return <aside className="spanel" aria-label="Filter by department and location"><h6>DEPARTMENT</h6><button className={!d ? 'on' : ''} onClick={() => nav.setQ({ d: null })}><span>All</span><span className="num">{data.total}</span></button>{tree(null, 0)}
-    <h6 style={{ marginTop: 20 }}>LOCATION</h6>{data.locations.map(z => <button key={z.id} className={String(z.id) === l ? 'on' : ''} onClick={() => nav.setQ({ l: String(z.id) === l ? null : z.id })}><span>{z.name}</span><span className="num">{z.count}</span></button>)}</aside>;
+  const tree = (parent, depth) => data.departments.filter(z => (z.parent || null) === parent).map(z => <div key={z.id}><button className={String(z.id) === d ? 'on' : ''} style={{ paddingLeft: 10 + depth * 16 }} onClick={() => nav.setQ({ d: String(z.id) === d ? null : z.id, p: null })}><span>{z.name}</span><span className="num">{z.count}</span></button>{tree(z.id, depth + 1)}</div>);
+  return <aside className="spanel" aria-label="Filter by department and location">
+    <div className="spanel-inner">
+      <div className="spanel-depts">
+        <h6>Department</h6>
+        <button className={!d ? 'on' : ''} onClick={() => nav.setQ({ d: null, p: null })}><span>All</span><span className="num">{data.total}</span></button>
+        {tree(null, 0)}
+      </div>
+      <div className="spanel-locs">
+        <h6>Location</h6>
+        {data.locations.map(z => <button key={z.id} className={String(z.id) === l ? 'on' : ''} onClick={() => nav.setQ({ l: String(z.id) === l ? null : z.id, p: null })}><span>{z.name}</span><span className="num">{z.count}</span></button>)}
+      </div>
+    </div>
+  </aside>;
 }
 
 // ============================== time off (PRD 7.8, Fig 3) ==============================
@@ -64,7 +40,7 @@ export function LeaveSheet({ init, types, cards, onClose, onDone }) {
   const blocked = !p || p.hard.length > 0;
   return <Dialog side title="Apply for leave" onClose={onClose} footer={<button className="btn primary" style={{ flex: 1 }} disabled={blocked || busy} onClick={submit}>{busy ? 'Sending…' : 'Submit request'}</button>}>
     <div className="stack">
-      <div><label className="lbl" htmlFor="lv-type">Type</label><select id="lv-type" className="select" value={v.type || ''} onChange={e => setV({ ...v, type: e.target.value, unit: 'full' })}><option value="">Choose…</option>{types.map(z => { const c = cards.find(k => k.type === z.id); return <option key={z.id} value={z.id}>{z.name}{c && !c.unlimited ? ` (${c.remaining - c.pending} left)` : ''}</option>; })}</select></div>
+      <div><label className="lbl" htmlFor="lv-type">Type</label><Select id="lv-type" value={v.type || ''} onChange={e => setV({ ...v, type: e.target.value, unit: 'full' })}><option value="">Choose…</option>{types.map(z => { const c = cards.find(k => k.type === z.id); return <option key={z.id} value={z.id}>{z.name}{c && !c.unlimited ? ` (${c.remaining - c.pending} left)` : ''}</option>; })}</Select></div>
       <div className="row"><div className="grow"><label className="lbl" htmlFor="lv-from">From</label><input id="lv-from" type="date" className="input" value={v.from} onChange={e => setV({ ...v, from: e.target.value, to: e.target.value > v.to || v.unit !== 'full' ? e.target.value : v.to })} /></div>
         <div className="grow"><label className="lbl" htmlFor="lv-to">To</label><input id="lv-to" type="date" className="input" value={v.to} min={v.from} disabled={v.unit !== 'full'} onChange={e => setV({ ...v, to: e.target.value })} /></div></div>
       <div className="row wrap" role="radiogroup" aria-label="Duration">{[['full', 'Full day'], ...(t && t.unit !== 'day' ? [['first_half', 'First half'], ['second_half', 'Second half']] : []), ...(t?.unit === 'hour' ? [['hours', 'Hours']] : [])].map(([k, l]) => <button key={k} role="radio" aria-checked={v.unit === k} className={`btn sm ${v.unit === k ? 'primary' : ''}`} onClick={() => setV({ ...v, unit: k, to: k === 'full' ? v.to : v.from })}>{l}</button>)}
@@ -106,14 +82,14 @@ function TeamLeave() { // manager timeline for the next four weeks, so overlaps 
   const [from, setFrom] = useState(today()); const { data } = useLoad(() => x('teamLeave', { from, days: 28 }), [from]);
   const days = Array.from({ length: 28 }, (_, i) => addDays(from, i));
   return <><Head title="Team timeline"><button className="btn sm icon" aria-label="Earlier" onClick={() => setFrom(addDays(from, -7))}><Icon name="left" size={16} /></button><button className="btn sm" onClick={() => setFrom(today())}>Today</button><button className="btn sm icon" aria-label="Later" onClick={() => setFrom(addDays(from, 7))}><Icon name="chev" size={16} /></button><span className="muted">{fdate(from, true)} to {fdate(days[27])}</span></Head>
-    <div className="content"><div className="card table-wrap">{!data ? <Skeleton /> : <table className="list" style={{ tableLayout: 'fixed', minWidth: 1100 }}><thead><tr><th style={{ width: 190 }}>EMPLOYEE</th>{days.map(d => <th key={d} style={{ padding: '10px 0', textAlign: 'center', background: d === today() ? 'var(--navy-50)' : new Date(d).getDay() === 0 ? '#fafbfd' : undefined }}>{+d.slice(8)}</th>)}</tr></thead>
+    <div className="content"><div className="card table-wrap">{!data ? <Skeleton /> : <table className="list" style={{ tableLayout: 'fixed', minWidth: 1100 }}><thead><tr><th style={{ width: 190 }}>Employee</th>{days.map(d => <th key={d} style={{ padding: '10px 0', textAlign: 'center', background: d === today() ? 'var(--navy-50)' : new Date(d).getDay() === 0 ? 'var(--surface-2)' : undefined }}>{+d.slice(8)}</th>)}</tr></thead>
       <tbody>{data.rows.map(r => <tr key={r.id}><td><Link href={`/r/employee/${r.id}`}>{r.name}</Link></td>{days.map(d => { const l = r.leaves.find(z => z.from <= d && z.to >= d); return <td key={d} style={{ padding: 2, background: new Date(d).getDay() === 0 ? '#fafbfd' : undefined }}>{l && <Link href={`/r/leave/${l.id}`} title={`${l.name}, ${title(l.state)}`} style={{ display: 'block', height: 20, borderRadius: 3, background: l.state === 'approved' ? l.color : 'transparent', border: l.state === 'approved' ? 0 : `1.5px dashed ${l.color}` }}><span className="sr">{l.name}</span></Link>}</td>; })}</tr>)}</tbody></table>}</div></div></>;
 }
 function YearEnd() { // FR-03.14 preview, confirm, reversible
   const { toast, ask } = useApp(); const [year, setYear] = useState(+today().slice(0, 4)); const { data, reload } = useLoad(() => x('yearEnd', { year }), [year]);
   const commit = async () => { if (!(await ask({ title: `Process year-end for ${year}?`, text: `${data.rows.length} balances will be carried forward, encashed or lapsed. You can undo this until payroll uses it.`, ok: 'Process year-end' }))) return; try { await x('yearEnd', { year, commit: true }); toast('Year-end processed'); reload(); } catch (e) { toast(e.message, { error: true }); } };
-  return <><Head title="Year-end processing"><select className="select" style={{ width: 110 }} aria-label="Year" value={year} onChange={e => setYear(+e.target.value)}>{[0, 1, 2].map(i => <option key={i}>{+today().slice(0, 4) - i}</option>)}</select><button className="btn primary" disabled={!data?.rows.length} onClick={commit}>Process year-end</button><button className="btn" onClick={() => x('yearEndUndo', { year }).then(() => { toast('Year-end undone'); reload(); }).catch(e => toast(e.message, { error: true }))}>Undo</button></Head>
-    <div className="content"><div className="card table-wrap">{!data ? <Skeleton /> : !data.rows.length ? <Empty title="No balances to process">Every remaining balance for this year is already zero.</Empty> : <table className="list"><thead><tr><th>EMPLOYEE</th><th>LEAVE TYPE</th><th className="r">REMAINING</th><th className="r">CARRY FORWARD</th><th className="r">ENCASH</th><th className="r">LAPSE</th></tr></thead><tbody>{data.rows.map((r, i) => <tr key={i}><td>{r.name}</td><td>{r.type_name}</td><td className="r num">{r.remaining}</td><td className="r num">{r.carry || ''}</td><td className="r num">{r.encash || ''}</td><td className="r num">{r.lapse || ''}</td></tr>)}</tbody></table>}</div></div></>;
+  return <><Head title="Year-end processing"><Select style={{ width: 110 }} aria-label="Year" value={year} onChange={e => setYear(+e.target.value)}>{[0, 1, 2].map(i => <option key={i}>{+today().slice(0, 4) - i}</option>)}</Select><button className="btn primary" disabled={!data?.rows.length} onClick={commit}>Process year-end</button><button className="btn" onClick={() => x('yearEndUndo', { year }).then(() => { toast('Year-end undone'); reload(); }).catch(e => toast(e.message, { error: true }))}>Undo</button></Head>
+    <div className="content"><div className="card table-wrap">{!data ? <Skeleton /> : !data.rows.length ? <Empty icon="plane" title="No balances to process">Every remaining balance for this year is already zero.</Empty> : <table className="list"><thead><tr><th>Employee</th><th>Leave type</th><th className="r">Remaining</th><th className="r">Carry forward</th><th className="r">Encash</th><th className="r">Lapse</th></tr></thead><tbody>{data.rows.map((r, i) => <tr key={i}><td>{r.name}</td><td>{r.type_name}</td><td className="r num">{r.remaining}</td><td className="r num">{r.carry || ''}</td><td className="r num">{r.encash || ''}</td><td className="r num">{r.lapse || ''}</td></tr>)}</tbody></table>}</div></div></>;
 }
 
 // ============================== approvals inbox (PRD 7.9, Fig 4) ==============================
@@ -126,30 +102,49 @@ function Inbox() {
   const delegate = async () => { const r = await ask({ title: 'Delegate my approvals', text: 'While you are away, requests waiting for you can also be decided by your delegate. Every decision shows who made it.', fields: [{ name: 'to', label: 'Delegate to', type: 'm2o', rel: 'employee', required: true }, { name: 'start', label: 'From', type: 'date', required: true }, { name: 'end', label: 'Until', type: 'date', required: true }], values: { start: today(), end: addDays(today(), 7) }, ok: 'Delegate' }); if (!r) return; api('r/delegation', { method: 'POST', body: { ...r, from: me.employee } }).then(() => toast('Delegation saved')).catch(e => toast(e.message, { error: true })); };
   if (error) return <div className="content"><ErrorBanner error={error} retry={reload} /></div>;
   const counts = {}; for (const a of data || []) counts[a.type] = (counts[a.type] || 0) + 1; const labels = Object.fromEntries((data || []).map(a => [a.type, a.type_label]));
-  return <><Head title="To Approve">{sel.length > 0 && <><Chip tone="navy">{sel.length} selected</Chip><button className="btn success" onClick={() => decide(sel, 'approve', '')}>Approve selected</button><button className="btn danger" onClick={() => decide(sel, 'refuse', '')}>Refuse selected</button></>}<button className="btn" onClick={delegate}>Delegate</button></Head>
-    <div className="content">{!data ? <div className="card"><Skeleton rows={8} h={30} /></div> : !data.length ? <div className="card"><Empty title="No pending approvals. You're all caught up."><Link className="btn" href="/a/approvals/mine">See my own requests</Link></Empty></div> :
-      <div style={{ display: 'grid', gridTemplateColumns: '220px minmax(0, 1fr) minmax(280px, 380px)', gap: 16, alignItems: 'start' }} className="inbox-grid">
-        <div className="card spanel" style={{ border: '1px solid var(--border)', borderRadius: 8 }}><button className={!type ? 'on' : ''} onClick={() => setType(null)}><span>All</span><span className="num">{data.length}</span></button>{Object.entries(counts).map(([t, n]) => <button key={t} className={type === t ? 'on' : ''} onClick={() => setType(t)}><span>{labels[t]}</span><span className="num">{n}</span></button>)}</div>
-        <div className="card table-wrap"><table className="list cards"><thead><tr><th style={{ width: 36 }}><input type="checkbox" className="check" aria-label="Select all" checked={sel.length === rows.length && rows.length > 0} onChange={e => setSel(e.target.checked ? rows.map(a => a.id) : [])} /></th><th>TYPE</th><th>REQUEST</th><th>REQUESTED BY</th><th>DEPARTMENT</th><th>LEVEL</th><th>SLA</th><th /></tr></thead>
+  return <><Head title="To Approve">
+    <div className="row wrap" role="tablist" aria-label="Filter by type" style={{ gap: 6 }}>
+      <button role="tab" aria-selected={!type} className={`btn sm ${!type ? 'primary' : ''}`} onClick={() => setType(null)}>All <span className="num" style={{ opacity: 0.8 }}>{data?.length || 0}</span></button>
+      {Object.entries(counts).map(([t, n]) => <button key={t} role="tab" aria-selected={type === t} className={`btn sm ${type === t ? 'primary' : ''}`} onClick={() => setType(t)}>{labels[t]} <span className="num" style={{ opacity: 0.8 }}>{n}</span></button>)}
+    </div>
+    <span className="row right wrap" style={{ gap: 8 }}>
+      {sel.length > 0 && <><Chip tone="navy">{sel.length} selected</Chip><button className="btn sm success" onClick={() => decide(sel, 'approve', '')}>Approve selected</button><button className="btn sm danger" onClick={() => decide(sel, 'refuse', '')}>Refuse selected</button></>}
+      <button className="btn" onClick={delegate}>Delegate</button>
+    </span>
+  </Head>
+    <div className="content"><div className="page">{!data ? <div className="card pad"><Skeleton rows={8} h={30} /></div> : !data.length ? <div className="card"><Empty icon="check" title="No pending approvals. You're all caught up."><Link className="btn" href="/a/approvals/mine">See my own requests</Link></Empty></div> :
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.35fr) minmax(320px, 410px)', gap: 16, alignItems: 'start' }} className="inbox-grid">
+        <div className="card table-wrap"><table className="list cards"><thead><tr><th style={{ width: 44, padding: '12px 6px 12px 14px' }}><input type="checkbox" className="check" aria-label="Select all" checked={sel.length === rows.length && rows.length > 0} onChange={e => setSel(e.target.checked ? rows.map(a => a.id) : [])} /></th><th>Request</th><th style={{ width: 104 }}>SLA</th><th className="r" style={{ width: 172, paddingRight: 16 }}>Actions</th></tr></thead>
           <tbody>{rows.map(a => { const [tn, tx] = sla(a); return <tr key={a.id} className={`rec ${sel.includes(a.id) || current?.id === a.id ? 'sel' : ''}`} onClick={() => setCur(a.id)}
             onTouchStart={e => (touch.current = { x: e.touches[0].clientX, id: a.id })} onTouchEnd={e => { const dx = e.changedTouches[0].clientX - touch.current.x; if (touch.current.id === a.id && Math.abs(dx) > 90) decide([a.id], dx > 0 ? 'approve' : 'refuse', ''); }}>
-            <td onClick={e => e.stopPropagation()}><input type="checkbox" className="check" aria-label={`Select ${a.summary}`} checked={sel.includes(a.id)} onChange={e => setSel(e.target.checked ? [...sel, a.id] : sel.filter(i => i !== a.id))} /></td>
-            <td><Chip tone="info">{a.type_label}</Chip></td><td style={{ whiteSpace: 'normal', minWidth: 200 }}><b>{a.summary}</b></td><td>{a.requester_name}</td><td className="muted">{a.department_name}</td><td className="num">{a.level_text}</td><td><Chip tone={tn}>{tx}</Chip></td>
-            <td onClick={e => e.stopPropagation()}><span className="row"><button className="btn sm success" onClick={() => decide([a.id], 'approve', '')}>Approve</button><button className="btn sm danger" onClick={() => decide([a.id], 'refuse', '')}>Refuse</button></span></td></tr>; })}</tbody></table>
-          <p className="muted center" style={{ margin: 10 }}>On a phone, swipe right to approve and left to refuse.</p></div>
-        {current && <aside className="card pad stack" aria-label="Request details"><div><h2 style={{ fontSize: 17 }}>{current.info.title || `${current.type_label}, ${current.requester_name}`}</h2><div className="muted">{current.info.subtitle || current.summary}</div></div>
-          <div style={{ background: 'var(--bg)', borderRadius: 8, padding: 12 }}>{(current.info.lines || []).map(l => <div key={l.label} style={{ padding: '3px 0' }}>{l.label}: {l.before !== undefined && <><span className="diff-old">{String(l.before)}</span> </>}<b>{String(l.after)}</b></div>)}</div>
-          <div><h3 style={{ fontSize: 15, marginBottom: 6 }}>Approval path</h3><div className="row"><Icon name="check" size={15} style={{ color: 'var(--success)' }} />Submitted by {current.requester_name}, {fdate(current.submitted, true)}</div>
-            {current.steps.map((s, i) => <div key={i} className="row"><Icon name={s.state === 'approved' ? 'check' : 'clock'} size={15} style={{ color: { approved: 'var(--success)', pending: 'var(--warning)' }[s.state] || '#c3cad5' }} /><span className={s.state === 'pending' ? 'b' : ''}>{s.label}</span><span className="muted">{s.state === 'pending' ? 'waiting' : s.state === 'approved' ? `approved by ${s.by_name}` : ''}</span></div>)}</div>
-          <div><label className="lbl" htmlFor="rem">Remarks</label><textarea id="rem" className="input" value={remarks} onChange={e => setRemarks(e.target.value)} /></div>
-          <div className="row wrap"><button className="btn success" onClick={() => decide([current.id], 'approve')}>Approve</button><button className="btn danger" onClick={() => decide([current.id], 'refuse')}>Refuse</button><button className="btn" onClick={() => decide([current.id], 'info')}>Ask for info</button><Link className="right" href={`/r/${current.model}/${current.record}`}>Open record</Link></div></aside>}
-      </div>}</div>
-    <style>{'@media (max-width: 1279px) { .inbox-grid { grid-template-columns: 1fr !important; } }'}</style></>;
+            <td onClick={e => e.stopPropagation()} style={{ width: 44, padding: '12px 6px 12px 14px' }}><input type="checkbox" className="check" aria-label={`Select ${a.summary}`} checked={sel.includes(a.id)} onChange={e => setSel(e.target.checked ? [...sel, a.id] : sel.filter(i => i !== a.id))} /></td>
+            <td style={{ whiteSpace: 'normal', padding: '12px 14px', height: 'auto', maxWidth: 'none' }}>
+              <div className="row wrap gap4" style={{ marginBottom: 4 }}><Chip tone="info">{a.type_label}</Chip><span className="muted num" style={{ fontSize: 12 }}>{a.level_text}</span></div>
+              <div className="b" style={{ lineHeight: 1.3 }}>{a.summary}</div>
+              <div className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>{a.requester_name}{a.department_name ? ` · ${a.department_name}` : ''}</div>
+            </td>
+            <td style={{ width: 104, whiteSpace: 'nowrap' }}><Chip tone={tn}>{tx}</Chip></td>
+            <td onClick={e => e.stopPropagation()} className="r" style={{ width: 172, paddingRight: 16 }}><span className="row" style={{ justifyContent: 'flex-end', gap: 6 }}><button className="btn sm success" onClick={() => decide([a.id], 'approve', '')}>Approve</button><button className="btn sm danger" onClick={() => decide([a.id], 'refuse', '')}>Refuse</button></span></td></tr>; })}</tbody></table>
+          <p className="muted center mob-swipe-hint" style={{ margin: 10 }}>Swipe right to approve or left to refuse.</p></div>
+        {current && <aside className="card pad stack" style={{ position: 'sticky', top: 'calc(var(--topbar-h) + 12px)' }} aria-label="Request details">
+          <div className="row" style={{ alignItems: 'flex-start', gap: 10 }}>
+            <div className="grow" style={{ minWidth: 0 }}><h2 style={{ fontSize: 17 }}>{current.info.title || `${current.type_label}, ${current.requester_name}`}</h2><div className="muted" style={{ fontSize: 13 }}>{current.info.subtitle || current.summary}</div></div>
+            <Link className="btn sm" href={`/r/${current.model}/${current.record}`}>Open <Icon name="arrowUR" size={13} /></Link>
+          </div>
+          <div style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 14, padding: '10px 14px' }}>{(current.info.lines || []).map(l => <div key={l.label} style={{ padding: '3px 0', fontSize: 13.5 }}><span className="muted">{l.label}:</span> {l.before !== undefined && <><span className="diff-old">{String(l.before)}</span> </>}<b>{String(l.after)}</b></div>)}</div>
+          <div className="stack gap4"><h3 style={{ fontSize: 14, marginBottom: 4 }}>Approval path</h3>
+            <div className="row" style={{ fontSize: 13 }}><Icon name="check" size={15} style={{ color: 'var(--success)' }} /><span>Submitted by {current.requester_name}, {fdate(current.submitted, true)}</span></div>
+            {current.steps.map((s, i) => <div key={i} className="row" style={{ fontSize: 13 }}><Icon name={s.state === 'approved' ? 'check' : 'clock'} size={15} style={{ color: { approved: 'var(--success)', pending: 'var(--warning)' }[s.state] || '#CBD5E1' }} /><span className={s.state === 'pending' ? 'b' : ''}>{s.label}</span><span className="muted">{s.state === 'pending' ? 'waiting' : s.state === 'approved' ? `approved by ${s.by_name}` : ''}</span></div>)}</div>
+          <div><label className="lbl" htmlFor="rem">Remarks</label><textarea id="rem" className="input" placeholder="Optional for approval, required to refuse…" value={remarks} onChange={e => setRemarks(e.target.value)} /></div>
+          <div className="row wrap"><button className="btn success grow" onClick={() => decide([current.id], 'approve')}>Approve</button><button className="btn danger grow" onClick={() => decide([current.id], 'refuse')}>Refuse</button><button className="btn" onClick={() => decide([current.id], 'info')}>Ask info</button></div>
+        </aside>}
+      </div>}</div></div>
+    <style>{'.mob-swipe-hint { display: none; } @media (max-width: 1120px) { .inbox-grid { grid-template-columns: 1fr !important; } } @media (max-width: 767px) { .mob-swipe-hint { display: block; } }'}</style></>;
 }
 function MyRequests() {
   const { data } = useLoad(() => api('approvals/mine'), []);
-  return <><Head title="My Requests" /><div className="content"><div className="card table-wrap">{!data ? <Skeleton /> : !data.length ? <Empty title="You have not raised any requests yet"><Link className="btn primary" href="/a/timeoff/mine?new=1">Apply for leave</Link></Empty> :
-    <table className="list cards"><thead><tr><th>TYPE</th><th>REQUEST</th><th>SUBMITTED</th><th>WAITING FOR</th><th>STATUS</th></tr></thead><tbody>{data.map(a => <tr key={a.id} className="rec"><td><Chip tone="info">{a.type_label}</Chip></td><td><Link className="b" href={`/r/${a.model}/${a.record}`}>{a.summary}</Link></td><td>{fdt(a.submitted)}</td><td>{a.steps.find(s => s.state === 'pending')?.label || '-'}</td><td><Chip tone={{ pending: 'info', approved: 'success', refused: 'danger', needs_info: 'warning' }[a.state]}>{title(a.state)}</Chip></td></tr>)}</tbody></table>}</div></div></>;
+  return <><Head title="My Requests" /><div className="content"><div className="card table-wrap">{!data ? <Skeleton /> : !data.length ? <Empty icon="plane" title="You have not raised any requests yet"><Link className="btn primary" href="/a/timeoff/mine?new=1">Apply for leave</Link></Empty> :
+    <table className="list cards"><thead><tr><th>Type</th><th>Request</th><th>Submitted</th><th>Waiting for</th><th>Status</th></tr></thead><tbody>{data.map(a => <tr key={a.id} className="rec"><td><Chip tone="info">{a.type_label}</Chip></td><td><Link className="b" href={`/r/${a.model}/${a.record}`}>{a.summary}</Link></td><td>{fdt(a.submitted)}</td><td>{a.steps.find(s => s.state === 'pending')?.label || '-'}</td><td><Chip tone={{ pending: 'info', approved: 'success', refused: 'danger', needs_info: 'warning' }[a.state]}>{title(a.state)}</Chip></td></tr>)}</tbody></table>}</div></div></>;
 }
 
 // ============================== attendance (PRD 7.10, Fig 5) ==============================
@@ -165,9 +160,9 @@ function DayDrawer({ employee, date, onClose, onChange }) {
       <div><label className="lbl">Reason</label><textarea className="input" value={c.reason || ''} onChange={e => setC({ ...c, reason: e.target.value })} /></div></div>
     : <div className="stack"><div className="row"><b className="grow">On premises: {data.row.total}</b>{data.row.note && <Chip tone={{ danger: 'danger', info: 'info', warn: 'warning' }[data.row.tone]}>{data.row.note}</Chip>}</div>
       <p className="muted" style={{ margin: 0 }}>Premises time comes only from paired entry and exit events. It is not automatically payable working time.</p>
-      <table className="list"><thead><tr><th>TIME</th><th>EVENT</th><th>SOURCE</th><th>DEVICE</th></tr></thead><tbody>{data.punches.map(p => <tr key={p.id}><td className="num b">{p.time}</td><td><Chip tone={p.point === 'in' ? 'success' : ''}>{p.point === 'in' ? 'Entry' : p.point === 'out' ? 'Exit' : 'Punch'}</Chip></td><td>{title(p.source)}</td><td className="muted">{p.device}</td></tr>)}</tbody></table>
+      <table className="list"><thead><tr><th>Time</th><th>Event</th><th>Source</th><th>Device</th></tr></thead><tbody>{data.punches.map(p => <tr key={p.id}><td className="num b">{p.time}</td><td><Chip tone={p.point === 'in' ? 'success' : ''}>{p.point === 'in' ? 'Entry' : p.point === 'out' ? 'Exit' : 'Punch'}</Chip></td><td>{title(p.source)}</td><td className="muted">{p.device}</td></tr>)}</tbody></table>
       {!data.punches.length && <p className="muted">No entry or exit events on this day.</p>}
-      <div><div className="sect">PAIRING RESULT</div>{data.row.intervals.map((i, k) => <div key={k} className="num">{i.in} to {i.out} ({hm(mins(i.out) - mins(i.in))})</div>)}{data.row.open && <div className="num">{data.row.open} to now (open entry)</div>}{data.row.exceptions.map(e => <div key={e} style={{ color: 'var(--danger-text)' }}>{e}</div>)}</div></div>}
+      <div><div className="sect">Pairing result</div>{data.row.intervals.map((i, k) => <div key={k} className="num">{i.in} to {i.out} ({hm(mins(i.out) - mins(i.in))})</div>)}{data.row.open && <div className="num">{data.row.open} to now (open entry)</div>}{data.row.exceptions.map(e => <div key={e} style={{ color: 'var(--danger-text)' }}>{e}</div>)}</div></div>}
   </Dialog>;
 }
 function DayView() {
@@ -177,8 +172,8 @@ function DayView() {
   const exp = () => downloadCsv(`entry-exit-${date}.csv`, ['Employee', 'First entry', 'Last exit', 'On premises', 'Note'], data.rows.map(r => [r.name, r.intervals[0]?.in || r.open || '', r.intervals.at(-1)?.out || '', r.total, r.note || '']));
   return <><Head title={`Entry / Exit, ${new Date(date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short' })} ${fdate(date)}`}>
     <button className="btn sm icon" aria-label="Previous day" onClick={() => nav.setQ({ date: addDays(date, -1) })}><Icon name="left" size={16} /></button><button className="btn sm" onClick={() => nav.setQ({ date: null })}>Today</button><button className="btn sm icon" aria-label="Next day" disabled={date >= today()} onClick={() => nav.setQ({ date: addDays(date, 1) })}><Icon name="chev" size={16} /></button>
-    <select className="select" style={{ width: 170 }} aria-label="Location" value={loc} onChange={e => nav.setQ({ loc: e.target.value })}><option value="">All locations</option>{(locs?.rows || []).map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
-    <select className="select" style={{ width: 190 }} aria-label="Department" value={dep} onChange={e => nav.setQ({ dep: e.target.value })}><option value="">All departments</option>{(deps?.rows || []).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+    <Select style={{ width: 170 }} aria-label="Location" value={loc} onChange={e => nav.setQ({ loc: e.target.value })}><option value="">All locations</option>{(locs?.rows || []).map(l => <option key={l.id} value={l.id}>{l.name}</option>)}</Select>
+    <Select style={{ width: 190 }} aria-label="Department" value={dep} onChange={e => nav.setQ({ dep: e.target.value })}><option value="">All departments</option>{(deps?.rows || []).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</Select>
     {emp && <span className="facet">One employee<button aria-label="Show everyone" onClick={() => nav.setQ({ employee: null })}>×</button></span>}
     <button className="btn right" disabled={!data} onClick={exp}>Export</button></Head>
     <div className="content"><div className="page stack gap16">{error ? <ErrorBanner error={error} retry={reload} /> : !data ? <div className="card"><Skeleton rows={9} h={26} /></div> : <>
@@ -203,13 +198,13 @@ function DayView() {
 }
 function Exceptions() {
   const { data } = useLoad(() => x('exceptions'), []); const [open, setOpen] = useState(null);
-  return <><Head title="Attendance exceptions" /><div className="content"><div className="card table-wrap">{!data ? <Skeleton /> : !data.length ? <Empty title="No exceptions in the last two weeks" /> : <table className="list cards"><thead><tr><th>DATE</th><th>EMPLOYEE</th><th>ISSUE</th><th>CORRECTION</th><th /></tr></thead><tbody>{data.map((e, i) => <tr key={i} className="rec" onClick={() => setOpen(e)}><td>{fdate(e.date)}</td><td className="b">{e.name}</td><td style={{ color: 'var(--danger-text)' }}>{e.issue}</td><td>{e.pending ? <Chip tone="info">Waiting approval</Chip> : <span className="muted">None raised</span>}</td><td><button className="btn sm">Open day</button></td></tr>)}</tbody></table>}</div>
-    <p className="muted">Missing, duplicate or inconsistent events are flagged for review. Time is never assumed.</p></div>{open && <DayDrawer employee={open.employee} date={open.date} onClose={() => setOpen(null)} onChange={() => {}} />}</>;
+  return <><Head title="Attendance exceptions" /><div className="content"><div className="card table-wrap">{!data ? <Skeleton /> : !data.length ? <Empty icon="clock" title="No exceptions in the last two weeks" /> : <table className="list cards"><thead><tr><th>Date</th><th>Employee</th><th>Issue</th><th>Correction</th><th /></tr></thead><tbody>{data.map((e, i) => <tr key={i} className="rec" onClick={() => setOpen(e)}><td>{fdate(e.date)}</td><td className="b">{e.name}</td><td style={{ color: 'var(--danger-text)' }}>{e.issue}</td><td>{e.pending ? <Chip tone="info">Waiting approval</Chip> : <span className="muted">None raised</span>}</td><td><button className="btn sm">Open day</button></td></tr>)}</tbody></table>}</div>
+    <p className="muted" style={{ marginTop: 12 }}>Missing, duplicate or inconsistent events are flagged for review. Time is never assumed.</p></div>{open && <DayDrawer employee={open.employee} date={open.date} onClose={() => setOpen(null)} onChange={() => {}} />}</>;
 }
 function AttReport() { // PRD 12.3: first entry, last exit, on-premises duration
   const [date, setDate] = useState(today()); const { data } = useLoad(() => x('dayView', { date }), [date]);
   return <><Head title="First in, last out and on-premises time"><input type="date" className="input" style={{ width: 170 }} aria-label="Date" value={date} max={today()} onChange={e => setDate(e.target.value)} /><button className="btn right" disabled={!data} onClick={() => downloadCsv(`premises-${date}.csv`, ['Employee', 'First entry', 'Last exit', 'On premises', 'Exceptions'], data.rows.map(r => [r.name, r.intervals[0]?.in || r.open || '', r.intervals.at(-1)?.out || '', r.total, r.exceptions.join('; ')]))}>Export</button></Head>
-    <div className="content"><div className="card table-wrap">{!data ? <Skeleton /> : <table className="list"><thead><tr><th>EMPLOYEE</th><th>FIRST ENTRY</th><th>LAST EXIT</th><th>ON PREMISES</th><th>EXCEPTIONS</th></tr></thead><tbody>{data.rows.map(r => <tr key={r.id}><td className="b">{r.name}</td><td className="num">{r.intervals[0]?.in || r.open || '-'}</td><td className="num">{r.intervals.at(-1)?.out || '-'}</td><td className="num">{r.total}</td><td style={{ color: 'var(--danger-text)' }}>{r.exceptions.join('; ')}</td></tr>)}</tbody></table>}</div></div></>;
+    <div className="content"><div className="card table-wrap">{!data ? <Skeleton /> : <table className="list"><thead><tr><th>Employee</th><th>First entry</th><th>Last exit</th><th>On premises</th><th>Exceptions</th></tr></thead><tbody>{data.rows.map(r => <tr key={r.id}><td className="b">{r.name}</td><td className="num">{r.intervals[0]?.in || r.open || '-'}</td><td className="num">{r.intervals.at(-1)?.out || '-'}</td><td className="num">{r.total}</td><td style={{ color: 'var(--danger-text)' }}>{r.exceptions.join('; ')}</td></tr>)}</tbody></table>}</div></div></>;
 }
 function Kiosk() { // PRD 7.10 kiosk mode: scan badge or enter PIN, confirmation, auto-return after 5 seconds
   const [on, setOn] = useState(false); const [code, setCode] = useState(''); const [res, setRes] = useState(null); const [err, setErr] = useState(''); const [clock, setClock] = useState(''); const ref = useRef();

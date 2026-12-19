@@ -1,6 +1,6 @@
 'use client';
 // Client foundation: API access, formatting, and the shared UI primitives every module reuses (PRD 5.2).
-import { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
+import { Children, createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 
 // ---------- API ----------
@@ -74,18 +74,21 @@ const I = { // 24px stroke icons
   org: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4', gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3', clip: 'M20 11l-8 8a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7',
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', menu: 'M4 6h16M4 12h16M4 18h16', shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', chart: 'M4 20h16M7 16v-5M12 16V6M17 16v-8', brief: 'M4 8h16v11H4zM9 8V5h6v3', help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01',
   truck: 'M3 6h11v10H3zM14 10h4l3 3v3h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', door: 'M6 21V4h10v17M4 21h16M13 12h.01', award: 'M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM8.5 14L7 21l5-3 5 3-1.5-7', wallet: 'M4 7h14a2 2 0 0 1 2 2v9H4zM4 7V5h12M16 13h.01', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
-  mail: 'M3 6h18v12H3zM3 7l9 6 9-6', phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', out: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9', download: 'M12 4v11M7 11l5 5 5-5M5 20h14', upload: 'M12 16V5M7 9l5-5 5 5M5 20h14', filter: 'M4 5h16l-6 8v6l-4-2v-4z', dots: 'M5 12h.01M12 12h.01M19 12h.01', print: 'M7 8V4h10v4M5 8h14v8h-3v4H8v-4H5zM8 14h8', refresh: 'M4 12a8 8 0 0 1 14-5l2 2M20 5v4h-4M20 12a8 8 0 0 1-14 5l-2-2M4 19v-4h4', pin: 'M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12zM12 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z', megaphone: 'M4 10v4h3l8 5V5l-8 5zM18 9a4 4 0 0 1 0 6',
+  mail: 'M3 6h18v12H3zM3 7l9 6 9-6', phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', out: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9', download: 'M12 4v11M7 11l5 5 5-5M5 20h14', upload: 'M12 16V5M7 9l5-5 5 5M5 20h14', filter: 'M4 5h16l-6 8v6l-4-2v-4z', dots: 'M4.75 12a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0 -2.5 0M10.75 12a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0 -2.5 0M16.75 12a1.25 1.25 0 1 0 2.5 0a1.25 1.25 0 1 0 -2.5 0', print: 'M7 8V4h10v4M5 8h14v8h-3v4H8v-4H5zM8 14h8', refresh: 'M4 12a8 8 0 0 1 14-5l2 2M20 5v4h-4M20 12a8 8 0 0 1-14 5l-2-2M4 19v-4h4', pin: 'M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12zM12 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z', camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z', megaphone: 'M4 10v4h3l8 5V5l-8 5zM18 9a4 4 0 0 1 0 6',
+  sidebar: 'M4 5h16v14H4zM9 5v14', alert: 'M12 9v4M12 17h.01M10.3 3.9L2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01', wifiOff: 'M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.5M14.5 10.7A10 10 0 0 1 19 13M12 20h.01',
+  arrowUR: 'M7 17L17 7M9 7h8v8', play: 'M7 5l12 7-12 7z', pause: 'M8 5h3v14H8zM13 5h3v14h-3z', stop: 'M6 6h12v12H6z', minus: 'M5 12h14', fit: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4',
+  grip: 'M8.25 6a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0M8.25 12a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0M8.25 18a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0M13.55 6a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0M13.55 12a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0M13.55 18a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0',
 };
 export const Icon = ({ name, size = 18, ...p }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d={I[name] || I.file} /></svg>;
 const COLORS = ['#2F7EE6', '#D64545', '#1A9E5C', '#8E5BD6', '#E8A317', '#0E8A8A', '#C2410C', '#004282', '#BE185D', '#4D7C0F'];
 export const colorOf = s => COLORS[[...String(s || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 export const initials = n => String(n || '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-export const Avatar = ({ name, photo, size = 32, square }) => <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.4, background: colorOf(name), borderRadius: square ? 10 : '50%' }} aria-hidden="true">{photo ? <img src={`/api/file/${photo}`} alt="" /> : initials(name)}</span>;
+export const Avatar = ({ name, photo, size = 32, square }) => <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.4, background: colorOf(name), borderRadius: square ? 10 : '50%' }} aria-hidden="true">{photo ? <img src={`/api/file/${photo}`} alt="" draggable={false} /> : initials(name)}</span>;
 export const Chip = ({ tone: t, children, ...p }) => <span className={`chip ${t || ''}`} {...p}>{children}</span>;
 export const StateChip = ({ model, state }) => { const { meta } = useApp(); return state ? <Chip tone={tone(state)}>{meta.models[model]?.stateLabels?.[state] || title(state)}</Chip> : null; };
 export const Tag = ({ children }) => { const c = colorOf(children); return <span className="tag" style={{ background: c + '1f', color: c }}>{children}</span>; };
 export const Skeleton = ({ rows = 6, h = 20 }) => <div className="stack pad" aria-busy="true" aria-label="Loading">{Array.from({ length: rows }, (_, i) => <div key={i} className="skeleton" style={{ height: h, width: `${96 - (i % 4) * 14}%` }} />)}</div>;
-export const Empty = ({ title: t, children }) => <div className="empty"><h3>{t}</h3><div className="stack" style={{ alignItems: 'center' }}>{children}</div></div>;
+export const Empty = ({ title: t, icon = 'file', children }) => <div className="empty"><div className="empty-ico"><Icon name={icon} size={22} /></div><h3>{t}</h3><div className="stack" style={{ alignItems: 'center' }}>{children}</div></div>;
 export const ErrorBanner = ({ error, retry }) => <div className="banner danger" role="alert"><div className="grow">{error.message}</div>{retry && <button className="btn sm" onClick={retry}>Try again</button>}</div>;
 export const Stars = ({ n = 0, onChange }) => <span className="stars" role="img" aria-label={`${n} of 5`}>{[1, 2, 3, 4, 5].map(i => <span key={i} onClick={onChange && (e => { e.preventDefault(); e.stopPropagation(); onChange(i === n ? 0 : i); })} style={onChange && { cursor: 'pointer' }}>{i <= n ? '★' : <i>★</i>}</span>)}</span>;
 
@@ -129,11 +132,79 @@ export function FileInput({ value, name, onChange, extra, capture }) {
   return <div className="row wrap">{value ? <a href={`/api/file/${value}`} target="_blank" rel="noreferrer" className="row"><Icon name="clip" size={16} />{nm || 'File'}</a> : null}
     <label className="btn sm">{busy ? 'Uploading…' : value ? 'Replace' : 'Choose file'}<input type="file" className="sr" onChange={pick} {...(capture ? { accept: 'image/*', capture: 'environment' } : {})} /></label>{err && <span className="err">{err}</span>}</div>;
 }
+export function Select({ value, onChange, children, id, className = '', style, disabled, placeholder, 'aria-label': ariaLabel }) {
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(-1);
+  const ref = useRef();
+  const opts = Children.toArray(children).flatMap(ch => {
+    if (!ch || ch.type !== 'option') return [];
+    const text = Array.isArray(ch.props.children) ? ch.props.children.join('') : String(ch.props.children ?? '');
+    const v = ch.props.value !== undefined ? String(ch.props.value) : text;
+    return [{ value: v, label: text }];
+  });
+  const val = value == null ? '' : String(value);
+  const current = opts.find(o => o.value === val);
+  useEffect(() => {
+    if (!open) return;
+    const c = e => !ref.current?.contains(e.target) && setOpen(false);
+    const k = e => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', c);
+    document.addEventListener('keydown', k);
+    return () => { document.removeEventListener('mousedown', c); document.removeEventListener('keydown', k); };
+  }, [open]);
+  const pick = v => { setOpen(false); onChange?.({ target: { value: v } }); };
+  const onKey = e => {
+    if (disabled) return;
+    if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault(); setOpen(true); setHi(Math.max(0, opts.findIndex(o => o.value === val))); return;
+    }
+    if (!open) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); setHi(i => Math.min(opts.length - 1, i + 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setHi(i => Math.max(0, i - 1)); }
+    else if (e.key === 'Enter' && hi >= 0 && opts[hi]) { e.preventDefault(); pick(opts[hi].value); }
+  };
+  return (
+    <div ref={ref} className="select-wrap" style={style}>
+      <button
+        type="button"
+        id={id}
+        disabled={disabled}
+        className={`select select-trigger ${className}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        onClick={() => { if (!disabled) { setOpen(o => !o); setHi(Math.max(0, opts.findIndex(o => o.value === val))); } }}
+        onKeyDown={onKey}
+      >
+        <span className={`ellipsis ${!current?.label ? 'muted' : ''}`}>{current?.label || placeholder || 'Choose…'}</span>
+        <Icon name="down" size={14} className={`select-chev ${open ? 'open' : ''}`} />
+      </button>
+      {open && (
+        <div className="pop select-pop" role="listbox">
+          {opts.map((o, idx) => (
+            <button
+              type="button"
+              key={`${o.value}-${idx}`}
+              role="option"
+              aria-selected={o.value === val}
+              className={`item ${o.value === val ? 'on' : ''} ${idx === hi ? 'hi' : ''}`}
+              onMouseEnter={() => setHi(idx)}
+              onClick={() => pick(o.value)}
+            >
+              <span className="grow ellipsis">{o.label || '— Clear —'}</span>
+              {o.value === val && <Icon name="check" size={14} />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 export function Input({ f, value, name, onChange, id, invalid }) {
   const cls = `input ${invalid ? 'invalid' : ''}`;
   switch (f.type) {
     case 'm2o': return <M2O id={id} rel={f.rel} value={value} name={name} onChange={onChange} />;
-    case 'sel': return <select id={id} className={`select ${invalid ? 'invalid' : ''}`} value={value ?? ''} onChange={e => onChange(e.target.value || null)}><option value=""></option>{f.options.map(o => <option key={o} value={o}>{f.labels?.[o] || title(o)}</option>)}</select>;
+    case 'sel': return <Select id={id} className={invalid ? 'invalid' : ''} value={value ?? ''} onChange={e => onChange(e.target.value || null)}><option value=""></option>{f.options.map(o => <option key={o} value={o}>{f.labels?.[o] || title(o)}</option>)}</Select>;
     case 'bool': return <input id={id} type="checkbox" className="check" checked={!!value} onChange={e => onChange(e.target.checked)} />;
     case 'date': return <input id={id} type="date" className={cls} value={value ?? ''} onChange={e => onChange(e.target.value || null)} />;
     case 'datetime': return <input id={id} type="datetime-local" className={cls} value={(value || '').slice(0, 16)} onChange={e => onChange(e.target.value ? e.target.value + ':00' : null)} />;
