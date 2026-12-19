@@ -156,5 +156,19 @@ export function appsFor(me, can, meta) {
   return APPS.filter(a => allowed(me, a)).map(a => ({ ...a, menus: a.menus.filter(m => allowed(me, m) && (!m.model || me.roles.includes('su') || Object.keys(meta.models[m.model]?.access || {}).some(r => me.roles.includes(r)))) })).filter(a => a.menus.length);
 }
 export const findMenu = (apps, appKey, menuKey) => { const app = apps.find(a => a.key === appKey); return { app, menu: app?.menus.find(m => m.key === menuKey) || app?.menus[0] }; };
+// Header workspaces: each groups the apps a role can open. An app not listed here falls into "More".
+export const WORKSPACES = [
+  { key: 'mywork', label: 'My work', apps: ['timeoff', 'attendance', 'approvals', 'travel', 'helpdesk'] },
+  { key: 'people', label: 'People', apps: ['employees', 'recruitment', 'onboarding', 'appraisals', 'recognition'] },
+  { key: 'operations', label: 'Operations', apps: ['payroll', 'visitors', 'assets', 'compliance', 'budget'] },
+  { key: 'insights', label: 'Insights', apps: ['dashboards', 'settings'] },
+];
+export function workspacesFor(apps) {
+  const byKey = new Map(apps.map(a => [a.key, a])); const used = new Set();
+  const out = WORKSPACES.map(w => ({ ...w, apps: w.apps.map(k => byKey.get(k)).filter(Boolean) })).filter(w => w.apps.length);
+  out.forEach(w => w.apps.forEach(a => used.add(a.key)));
+  const rest = apps.filter(a => !used.has(a.key));
+  return rest.length ? [...out, { key: 'more', label: 'More', apps: rest }] : out;
+}
 /** Which menu lists a model best (for breadcrumbs and smart-button links). */
 export function menuFor(apps, model) { for (const a of apps) for (const m of a.menus) if (m.model === model && !m.base) return { app: a, menu: m }; for (const a of apps) for (const m of a.menus) if (m.model === model) return { app: a, menu: m }; return {}; }
