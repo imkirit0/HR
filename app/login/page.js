@@ -84,10 +84,10 @@ function Login() {
                     type="button"
                     className="login-soft-btn"
                     disabled={busy}
-                    onClick={() => signIn(null, 'neha@gteceducation.com', 'Gtec@2026')}
+                    onClick={() => signIn(null, 'meera@gteceducation.com', 'Gtec@2026')}
                   >
                     <span className="login-demo-dot" style={{ background: '#004282' }} aria-hidden="true" />
-                    <span>Continue as Neha (HR Executive)</span>
+                    <span>Continue as Meera (HR)</span>
                   </button>
                   <button
                     type="button"
@@ -99,7 +99,7 @@ function Login() {
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: 'var(--navy)' }}>
                       <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
                     </svg>
-                    <span>{showDemo ? 'Hide demo roles' : 'Choose from 12 demo personas'}</span>
+                    <span>{showDemo ? 'Hide demo roles' : `Choose from ${DEMO.length} demo personas`}</span>
                   </button>
                 </div>
 

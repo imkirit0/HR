@@ -16,7 +16,7 @@ const S = fn => db.withStore(fn);
 const as = name => E.mkctx(db.one('user', u => u.name.startsWith(name)));
 const emp = name => db.one('employee', e => e.name.startsWith(name));
 const type = code => db.one('leave_type', t => t.code === code);
-before(async () => { await db.reserve(12000); await S(() => { seedAll(); for (const n of ['Neha', 'Divya', 'Sneha']) db.update('user', as(n).user.id, { roles: [] }); }); }); // these scenarios assume Meera is the only HR user
+before(async () => { await db.reserve(12000); await S(() => seedAll()); });
 
 test('leave over balance is blocked with the PRD message', () => S(() => {
   const r = emp('Rahul'); const b = hr.balance(r.id, type('CL').id, 2026); const avail = b.remaining - b.pending;

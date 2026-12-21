@@ -21,12 +21,12 @@ Demo accounts are listed on the sign-in page (set `NEXT_PUBLIC_DEMO_LOGINS=1`). 
 
 | Sign in as | To see |
 | --- | --- |
-| neha@gteceducation.com (HR Executive) | Employees, onboarding, documents, letters, departure wizard |
+| meera@gteceducation.com (HR Head) | Employees, onboarding, documents, letters, departure wizard |
 | priya@ (Department Manager) | Approvals inbox, team presence, team timeline |
 | rahul@ (Employee) | Check-in, Time Off, payslip, tickets (also the phone layout) |
 | fathima@ (Area Coordinator) | Trips, trip wallet, expenses |
-| sneha@ (HR, Payroll) then admin@ (Super Admin, checker) | Payroll run: exceptions, send to checker, approve, publish |
-| meera@ (HR Head), divya@ (HR, Recruitment), anjali@ (Reception), anil@ (CEO, Department Manager), rajesh@ (Finance Head, Department Manager), deepak@ (IT Administrator, Employee), admin@ (Super Admin) | Offers, pipeline, visitors, dashboards, settings, audit log |
+| meera@ (HR) then admin@ (Super Admin, checker) | Payroll run: exceptions, send to checker, approve, publish |
+| anjali@ (Reception), anil@ (CEO, Department Manager), admin@ (Super Admin) | Offers, pipeline, visitors, dashboards, settings, audit log |
 
 ## Use a hosted Supabase project
 
