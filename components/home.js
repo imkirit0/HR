@@ -1,5 +1,5 @@
 'use client';
-// ESS and manager home (FR-07.6, FR-07.8): Donezo + Crextio fused bento cockpit driven strictly by real server data.
+// ESS and manager home (FR-07.6, FR-07.8): Clean bento cockpit driven strictly by real server data.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { x, useLoad, useApp, Icon, Avatar, Chip, Skeleton, ErrorBanner, fdate, today, pad, period, addDays } from './core';
@@ -10,16 +10,24 @@ const mins = t => { const [h, m] = String(t).split(':').map(Number); return h * 
 const hhmm = () => new Date().toTimeString().slice(0, 5);
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const STRIP_ICONS = ['calendar', 'shield', 'box'];
+
+function formatShiftLine(shift) {
+  if (!shift) return '';
+  const txt = String(shift).replace(/\s*-\s*/, '–');
+  return /shift/i.test(txt) ? txt : `General shift ${txt}`;
+}
 
 function EmployeeSpotlight({ me, day }) {
+  const shiftLabel = formatShiftLine(day.shift);
   return (
     <section className="emp-spot" aria-label="Employee card">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <Chip tone={day.open ? 'success' : undefined} style={{ background: 'rgba(255,255,255,0.9)', color: 'var(--text)' }}>
+        <Chip tone={day.open ? 'success' : undefined} style={{ background: 'rgba(255,255,255,0.92)', color: 'var(--text)' }}>
           {day.open ? 'Checked in' : day.minutes ? 'Checked out' : 'Off duty'}
         </Chip>
         {me.employee && (
-          <Link href={`/r/employee/${me.employee}`} className="fig-arrow" aria-label="Open my profile" style={{ background: 'rgba(255,255,255,0.9)' }}>
+          <Link href={`/r/employee/${me.employee}`} className="fig-arrow" aria-label="Open my profile" style={{ background: 'rgba(255,255,255,0.92)' }}>
             <Icon name="arrowUR" size={14} />
           </Link>
         )}
@@ -33,14 +41,18 @@ function EmployeeSpotlight({ me, day }) {
 
       <Link href={me.employee ? `/r/employee/${me.employee}` : '/a/attendance/day'} className="emp-spot-pill">
         <Icon name="clock" size={13} />
-        <span className="ellipsis">{day.open ? `In ${day.open}${day.shift ? ` · ${day.shift.replace('-', '–')}` : ''}` : day.shift ? day.shift.replace('-', '–') : 'Open profile'}</span>
+        <span className="ellipsis">
+          {day.open
+            ? `In ${day.open}${shiftLabel ? ` · ${shiftLabel}` : ''}`
+            : shiftLabel || 'Open profile'}
+        </span>
       </Link>
     </section>
   );
 }
 
 function ShiftStemAnalytics({ day, clock, worked }) {
-  const shift = /(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/.exec(day.shift || '');
+  const shift = /(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/.exec(day.shift || '');
   const startMin = shift ? mins(shift[1]) : 9 * 60 + 30;
   const endMin = shift ? mins(shift[2]) : 18 * 60;
   const span = Math.max(60, endMin - startMin);
@@ -106,7 +118,7 @@ function RadialTimeTracker({ day, clock, worked, reload }) {
     } else send();
   };
 
-  const shift = /(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/.exec(day.shift || '');
+  const shift = /(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/.exec(day.shift || '');
   const span = shift ? Math.max(60, mins(shift[2]) - mins(shift[1])) : 510;
   const pct = Math.min(100, Math.max(0, Math.round((worked / span) * 100)));
   const r = 49;
@@ -161,88 +173,39 @@ function RadialTimeTracker({ day, clock, worked, reload }) {
   );
 }
 
-function StackedTasksCard({ data }) {
-  const acks = data.notices.filter(n => n.ack_required);
-  const ackDone = acks.filter(n => n.acked).length;
-  const totalItems = acks.length + data.tasks.length + (data.approvals > 0 ? 1 : 0);
-  const pct = totalItems ? Math.round((ackDone / totalItems) * 100) : 100;
+function MyTasksCard({ data }) {
   const t0 = today();
+  const totalCount = data.tasks.length + (data.approvals > 0 ? 1 : 0);
 
   return (
-    <section className="card stack-card" aria-labelledby="stk-h">
-      <div className="stack-top">
-        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
-          <h2 id="stk-h" style={{ fontSize: 17 }}>Action items</h2>
-          <b className="num" style={{ font: '700 22px var(--font-head)' }}>{pct}%</b>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.9fr 0.6fr', gap: 6 }}>
-          <div style={{ height: 28, borderRadius: 9, background: 'var(--royal)', color: '#fff', fontSize: 11.5, fontWeight: 700, display: 'flex', alignItems: 'center', padding: '0 10px' }}>
-            {data.tasks.length} Tasks
-          </div>
-          <div style={{ height: 28, borderRadius: 9, background: 'var(--navy-800)', color: '#fff', fontSize: 11.5, fontWeight: 700, display: 'flex', alignItems: 'center', padding: '0 10px' }}>
-            {data.approvals} Appr.
-          </div>
-          <div style={{ height: 28, borderRadius: 9, background: '#94A3B8', color: '#fff', fontSize: 11.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {acks.length - ackDone} Ack
-          </div>
-        </div>
+    <section className="stack-dark tasks-card" aria-labelledby="stk-h">
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <h3 id="stk-h">My Tasks</h3>
+        <span className="num tasks-count">{totalCount}</span>
       </div>
-
-      <div className="stack-dark">
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <h3>My Tasks</h3>
-          <span className="num" style={{ fontSize: 15, fontWeight: 700, color: '#CBD5E1' }}>{data.tasks.length}</span>
-        </div>
-        {data.approvals > 0 && (
-          <Link href="/a/approvals/inbox" className="stack-item">
-            <span className="stack-ico"><Icon name="check" size={14} /></span>
-            <span className="grow">
-              <b style={{ display: 'block', fontSize: 13 }}>{data.approvals} request{data.approvals > 1 ? 's' : ''} to approve</b>
-              <small style={{ color: '#94A3B8', fontSize: 11.5 }}>Approvals inbox</small>
-            </span>
-            <span className="stack-check"><Icon name="chev" size={12} /></span>
-          </Link>
-        )}
-        {data.tasks.slice(0, 4).map(t => (
-          <Link key={t.id} href={t.link} className="stack-item">
-            <span className="stack-ico"><Icon name="file" size={14} /></span>
-            <span className="grow">
-              <b className="ellipsis" style={{ display: 'block', fontSize: 13 }}>{t.summary}</b>
-              <small style={{ color: '#94A3B8', fontSize: 11.5 }}>{t.overdue ? 'Overdue' : t.due === t0 ? 'Due today' : fdate(t.due, true)}</small>
-            </span>
-            <span className={`stack-check ${t.overdue ? 'late' : ''}`}><Icon name={t.overdue ? 'alert' : 'check'} size={12} /></span>
-          </Link>
-        ))}
-        {!data.tasks.length && !data.approvals && (
-          <div style={{ color: '#9FB4CE', fontSize: 13, padding: '8px 0' }}>All tasks completed.</div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function QuickLinksAccordion({ me, payslip }) {
-  const links = [
-    me.employee && { label: 'Employee profile & records', sub: 'Work, private, documents', href: `/r/employee/${me.employee}`, icon: 'user' },
-    { label: 'Payslips & salary history', sub: payslip ? `${period(payslip.period)} ready` : 'View payslips', href: payslip ? `/payslip/${payslip.id}` : '/a/payroll/payslips', icon: 'rupee' },
-    { label: 'Tax & declarations', sub: 'TDS certificate & regime', href: '/a/payroll/tax', icon: 'file' },
-    { label: 'Assigned assets & privacy', sub: 'Devices, consents, requests', href: '/a/assets/mine', icon: 'box' },
-  ].filter(Boolean);
-
-  return (
-    <section className="card" style={{ padding: '6px 4px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }} aria-label="Quick employee sections">
-      {links.map(l => (
-        <Link key={l.label} href={l.href} className="acc-item">
-          <span className="row" style={{ gap: 11, minWidth: 0, flex: 1 }}>
-            <span className="app-ico" style={{ '--c': 'var(--navy)', width: 32, height: 32, borderRadius: 9 }}><Icon name={l.icon} size={15} /></span>
-            <span style={{ minWidth: 0, flex: 1 }}>
-              <div className="b ellipsis">{l.label}</div>
-              <div className="muted ellipsis" style={{ fontSize: 12, fontWeight: 500 }}>{l.sub}</div>
-            </span>
+      {data.approvals > 0 && (
+        <Link href="/a/approvals/inbox" className="stack-item">
+          <span className="stack-ico"><Icon name="check" size={14} /></span>
+          <span className="grow" style={{ minWidth: 0 }}>
+            <b style={{ display: 'block', fontSize: 13 }}>{data.approvals} request{data.approvals > 1 ? 's' : ''} to approve</b>
+            <small style={{ color: 'rgba(255,255,255,0.72)', fontSize: 11.5 }}>Approvals inbox</small>
           </span>
-          <Icon name="chev" size={16} style={{ color: 'var(--muted)', flex: 'none' }} />
+          <span className="stack-check"><Icon name="chev" size={12} /></span>
+        </Link>
+      )}
+      {data.tasks.slice(0, 4).map(t => (
+        <Link key={t.id} href={t.link} className="stack-item">
+          <span className="stack-ico"><Icon name="file" size={14} /></span>
+          <span className="grow" style={{ minWidth: 0 }}>
+            <b className="ellipsis" style={{ display: 'block', fontSize: 13 }}>{t.summary}</b>
+            <small style={{ color: 'rgba(255,255,255,0.72)', fontSize: 11.5 }}>{t.overdue ? 'Overdue' : t.due === t0 ? 'Due today' : fdate(t.due, true)}</small>
+          </span>
+          <span className={`stack-check ${t.overdue ? 'late' : ''}`}><Icon name={t.overdue ? 'alert' : 'check'} size={12} /></span>
         </Link>
       ))}
+      {!totalCount && (
+        <div className="tasks-empty">All tasks completed.</div>
+      )}
     </section>
   );
 }
@@ -251,8 +214,8 @@ function WeekScheduleCard({ data }) {
   const base = data.day.date;
   const d0 = new Date(base + 'T00:00:00');
   const monOffset = -((d0.getDay() + 6) % 7);
-  const week = Array.from({ length: 6 }, (_, i) => {
-    const dt = addDays(base, monOffset + i);
+  const days = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12].map(off => {
+    const dt = addDays(base, monOffset + off);
     const dd = new Date(dt + 'T00:00:00');
     return { dt, dow: DAY_SHORT[dd.getDay()], day: +dt.slice(8), isToday: dt === base };
   });
@@ -261,39 +224,21 @@ function WeekScheduleCard({ data }) {
     <section className="panel" aria-labelledby="sched-h">
       <div className="panel-head">
         <h2 id="sched-h">This week</h2>
-        <Link href="/a/timeoff/mine" className="btn sm">Open calendar</Link>
+        <Link href="/a/timeoff/mine" className="btn sm pill-outline">Open calendar</Link>
       </div>
-      <div className="week-days">
-        {week.map(w => (
+      <div className="week-days clean">
+        {days.map(w => (
           <div key={w.dt} className={`week-day ${w.isToday ? 'on' : ''}`}>
             <span>{w.dow}</span>
             <b className="num">{w.day}</b>
           </div>
         ))}
       </div>
-      <div className="stack gap8" style={{ marginTop: 12 }}>
-        <div className="row" style={{ padding: '10px 12px', borderRadius: 14, background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
-          <div className="grow" style={{ minWidth: 0 }}>
-            <b style={{ fontSize: 13.5 }}>Today&apos;s shift</b>
-            <div className="muted ellipsis" style={{ fontSize: 12 }}>{data.day.shift ? data.day.shift.replace('-', '–') : 'Standard schedule'} · {data.day.location || 'Any location'}</div>
-          </div>
-          <Chip tone={data.day.open ? 'success' : 'info'}>{data.day.open ? `In ${data.day.open}` : 'Scheduled'}</Chip>
-        </div>
-        {data.tasks.slice(0, 1).map(t => (
-          <Link key={t.id} href={t.link} className="row" style={{ padding: '10px 12px', borderRadius: 14, background: 'linear-gradient(90deg, var(--navy) 0%, var(--royal) 100%)', color: '#fff', textDecoration: 'none' }}>
-            <div className="grow" style={{ minWidth: 0 }}>
-              <b className="ellipsis" style={{ display: 'block', fontSize: 13, color: '#fff' }}>{t.summary}</b>
-              <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.82)' }}>Due {fdate(t.due, true)}</div>
-            </div>
-            <Icon name="chev" size={16} style={{ flex: 'none' }} />
-          </Link>
-        ))}
-      </div>
     </section>
   );
 }
 
-function TeamOrNoticesCard({ data, reload }) {
+function PoliciesCard({ data, reload }) {
   const { toast } = useApp();
   const [busy, setBusy] = useState(null);
   const ack = n => {
@@ -304,42 +249,13 @@ function TeamOrNoticesCard({ data, reload }) {
       .finally(() => setBusy(null));
   };
 
-  if (data.team) {
-    const people = [
-      ...data.team.in.map(p => ({ ...p, status: 'Inside', tone: 'success' })),
-      ...data.team.leave.map(p => ({ ...p, status: 'On leave', tone: 'info' })),
-      ...data.team.out.map(p => ({ ...p, status: 'Not in', tone: 'warning' })),
-    ];
-    return (
-      <section className="panel" aria-labelledby="team-h">
-        <div className="panel-head">
-          <h2 id="team-h">Team today</h2>
-          <Link href="/a/dashboards/team" className="btn sm">Dashboard</Link>
-        </div>
-        <ul className="rows">
-          {people.slice(0, 3).map(p => (
-            <li key={p.id} className="row-item">
-              <Avatar name={p.name} size={32} />
-              <span className="grow" style={{ minWidth: 0 }}>
-                <Link href={`/r/employee/${p.id}`} style={{ color: 'var(--text)' }}><b className="ellipsis">{p.name}</b></Link>
-                <small className="ellipsis">{p.job_title || 'Team member'}</small>
-              </span>
-              <Chip tone={p.tone}>{p.status}</Chip>
-            </li>
-          ))}
-          {!people.length && <li className="empty-row">No direct reports assigned yet.</li>}
-        </ul>
-      </section>
-    );
-  }
-
   return (
     <section className="panel" aria-labelledby="notices-h">
       <div className="panel-head">
         <h2 id="notices-h">Policies &amp; notices</h2>
-        <Link href="/a/compliance/policies" className="btn sm">All policies</Link>
+        <Link href="/a/compliance/policies" className="btn sm pill-outline">All policies</Link>
       </div>
-      <ul className="rows">
+      <ul className="rows notice-pills">
         {data.notices.slice(0, 3).map(n => {
           const todo = n.ack_required && !n.acked;
           return (
@@ -350,7 +266,7 @@ function TeamOrNoticesCard({ data, reload }) {
                 {n.body && <small className="ellipsis">{n.body}</small>}
               </span>
               {todo ? (
-                <button className="btn sm" disabled={busy === n.model + n.id} onClick={() => ack(n)}>
+                <button className="btn sm pill-outline" disabled={busy === n.model + n.id} onClick={() => ack(n)}>
                   {busy === n.model + n.id ? 'Saving…' : 'Acknowledge'}
                 </button>
               ) : (
@@ -360,6 +276,34 @@ function TeamOrNoticesCard({ data, reload }) {
           );
         })}
         {!data.notices.length && <li className="empty-row">No active announcements or policies.</li>}
+      </ul>
+    </section>
+  );
+}
+
+function TeamTodayCard({ team }) {
+  const people = [
+    ...team.in.map(p => ({ ...p, status: 'Inside', tone: 'success' })),
+    ...team.leave.map(p => ({ ...p, status: 'On leave', tone: 'info' })),
+    ...team.out.map(p => ({ ...p, status: 'Not in', tone: 'warning' })),
+  ];
+  return (
+    <section className="panel" aria-labelledby="team-h">
+      <div className="panel-head">
+        <h2 id="team-h">Team today</h2>
+        <Link href="/a/dashboards/team" className="btn sm pill-outline">Dashboard</Link>
+      </div>
+      <ul className="rows">
+        {people.slice(0, 4).map(p => (
+          <li key={p.id} className="row-item">
+            <Avatar name={p.name} size={32} />
+            <span className="grow" style={{ minWidth: 0 }}>
+              <Link href={`/r/employee/${p.id}`} style={{ color: 'var(--text)' }}><b className="ellipsis">{p.name}</b></Link>
+            </span>
+            <Chip tone={p.tone}>{p.status}</Chip>
+          </li>
+        ))}
+        {!people.length && <li className="empty-row">No direct reports assigned yet.</li>}
       </ul>
     </section>
   );
@@ -378,60 +322,39 @@ export function EssHome() {
 
   const d = new Date(data.day.date + 'T00:00:00');
   const worked = (data.day.minutes || 0) + (data.day.open ? Math.max(0, mins(clock) - mins(data.day.open)) : 0);
-  const shift = /(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/.exec(data.day.shift || '');
-  const span = shift ? Math.max(60, mins(shift[2]) - mins(shift[1])) : 510;
-  const shiftPct = Math.min(100, Math.max(0, Math.round((worked / span) * 100)));
-  const totalLeaveLeft = data.balances.filter(b => !b.unlimited).reduce((s, b) => s + b.remaining, 0);
+  const shiftLabel = formatShiftLine(data.day.shift);
 
   return (
     <div className="home">
-      <section className="crex-top" aria-label="My day">
-        <div className="crex-left">
+      <section className="crex-top-wrap" aria-label="My day">
+        <div className="crex-top">
           <div className="hello">
             <h1>Welcome in, {data.name}</h1>
             <p>
               {WEEKDAY[d.getDay()]} {fdate(data.day.date)}
-              {data.day.shift ? ` · ${data.day.shift.replace('-', '–')}` : ''}
+              {shiftLabel ? ` · ${shiftLabel}` : ''}
               {me.location_name ? ` · ${me.location_name}` : ''}
             </p>
           </div>
-          <div className="crex-ribbon">
-            {data.balances.slice(0, 3).map((b, i) => {
-              const pct = b.unlimited || !b.entitlement ? 100 : Math.min(100, Math.max(0, Math.round((b.remaining / b.entitlement) * 100)));
-              return (
-                <div key={b.type} className="crex-seg-wrap">
-                  <span className="crex-seg-lbl">{b.name}</span>
-                  <div className={`crex-seg ${i === 2 ? 'royal' : ''}`}>{b.unlimited ? `${b.taken} used` : `${pct}% left`}</div>
-                </div>
-              );
-            })}
-            <div className="crex-seg-wrap">
-              <span className="crex-seg-lbl">Today&apos;s shift</span>
-              <div className="crex-seg hatch">{shiftPct}% done</div>
-            </div>
+          <div className="quick">
+            <Link className="btn primary" href="/a/timeoff/mine?new=1"><Icon name="plus" size={16} />Apply for leave</Link>
+            <Link className="btn" href="/r/ticket/new"><Icon name="ticket" size={16} />Raise a ticket</Link>
           </div>
         </div>
 
-        <div className="crex-right">
-          <div className="quick">
-            <Link className="btn primary" href="/a/timeoff/mine?new=1"><Icon name="plus" size={16} />Apply for leave</Link>
-            <Link className="btn" href="/r/ticket/new">Raise a ticket</Link>
-            {data.approvals > 0 && <Link className="btn" href="/a/approvals/inbox">{data.approvals} to approve</Link>}
-          </div>
-          <div className="crex-counters">
-            <Link href="/a/timeoff/mine" className="crex-stat">
-              <span className="crex-stat-val num"><Icon name="plane" size={18} style={{ color: 'var(--navy)' }} />{totalLeaveLeft}</span>
-              <small>Leave days left</small>
-            </Link>
-            <Link href="/a/approvals/inbox" className="crex-stat">
-              <span className="crex-stat-val num"><Icon name="check" size={18} style={{ color: 'var(--royal)' }} />{data.approvals}</span>
-              <small>Approvals</small>
-            </Link>
-            <Link href="/a/approvals/mine" className="crex-stat">
-              <span className="crex-stat-val num"><Icon name="clock" size={18} style={{ color: 'var(--navy)' }} />{data.tasks.length}</span>
-              <small>Open tasks</small>
-            </Link>
-          </div>
+        <div className="leave-strip" role="list" aria-label="Leave summary">
+          {data.balances.slice(0, 3).map((b, i) => {
+            const pct = b.unlimited || !b.entitlement ? 100 : Math.min(100, Math.max(0, Math.round((b.remaining / b.entitlement) * 100)));
+            return (
+              <Link key={b.type} href="/a/timeoff/mine" className="leave-strip-item" role="listitem">
+                <span className="leave-strip-ico"><Icon name={STRIP_ICONS[i % STRIP_ICONS.length]} size={18} /></span>
+                <span>
+                  <small>{b.name}</small>
+                  <b>{b.unlimited ? `${b.taken} used` : `${pct}% left`}</b>
+                </span>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
@@ -468,11 +391,15 @@ export function EssHome() {
         <EmployeeSpotlight me={me} day={data.day} />
         <ShiftStemAnalytics day={data.day} clock={clock} worked={worked} />
         <RadialTimeTracker day={data.day} clock={clock} worked={worked} reload={reload} />
-        <StackedTasksCard data={data} />
-        <QuickLinksAccordion me={me} payslip={data.payslip} />
-        <WeekScheduleCard data={data} />
-        <TeamOrNoticesCard data={data} reload={reload} />
+        <MyTasksCard data={data} />
       </div>
+
+      <div className="fusion-bottom">
+        <WeekScheduleCard data={data} />
+        <PoliciesCard data={data} reload={reload} />
+      </div>
+
+      {data.team && <TeamTodayCard team={data.team} />}
     </div>
   );
 }

@@ -326,11 +326,18 @@ function LeftRail({ apps, app, menu, badge, mini, setMini, mobOpen, setMobOpen }
   );
 }
 
-function TopBar({ apps, app, home, reloadHome, openPalette, setDialog, onOpenMobMenu }) {
+const THEMES = [
+  { key: 'blue', label: 'G-TEC Blue', short: 'Blue', desc: 'Navy & sapphire', color: '#1A6EE8', grad: 'linear-gradient(135deg, #06254A 0%, #1A6EE8 100%)', soft: '#EAF2FE' },
+  { key: 'ruby', label: 'Ruby Red', short: 'Ruby', desc: 'Crimson & rose', color: '#D91E48', grad: 'linear-gradient(135deg, #881337 0%, #E11D48 100%)', soft: '#FFF1F3' },
+  { key: 'emerald', label: 'Emerald Green', short: 'Emerald', desc: 'Forest & mint', color: '#059669', grad: 'linear-gradient(135deg, #065F46 0%, #10B981 100%)', soft: '#ECFDF5' },
+];
+
+function TopBar({ apps, app, home, reloadHome, openPalette, setDialog, onOpenMobMenu, theme, setTheme }) {
   const { me, meta, toast } = useApp();
   const nav = useNav();
   const ws = useMemo(() => workspacesFor(apps), [apps]);
   const signOut = async () => { await supabase().auth.signOut(); location.href = '/login'; };
+  const activeTheme = THEMES.find(t => t.key === theme) || THEMES[0];
 
   return (
     <header className="topbar">
@@ -367,6 +374,51 @@ function TopBar({ apps, app, home, reloadHome, openPalette, setDialog, onOpenMob
         </nav>
       </div>
 
+      <Pop label="Change theme" width={304} button={<Icon name="palette" size={18} />}>
+        {close => (
+          <>
+            <div className="pop-head">
+              <span className="row gap8"><Icon name="palette" size={15} style={{ color: activeTheme.color }} />Theme</span>
+              <span className="muted" style={{ fontSize: 11.5, fontWeight: 500 }}>Color palette</span>
+            </div>
+            <div className="theme-cards">
+              {THEMES.map(t => {
+                const on = theme === t.key;
+                return (
+                  <button
+                    key={t.key}
+                    type="button"
+                    className={`theme-card ${on ? 'on' : ''}`}
+                    style={{ '--tc': t.color, '--ts': t.soft }}
+                    onClick={() => { setTheme(t.key); close(); }}
+                  >
+                    <span className="theme-prev" aria-hidden="true">
+                      <span className="theme-prev-rail">
+                        <i style={{ background: t.color }} />
+                        <i />
+                        <i />
+                      </span>
+                      <span className="theme-prev-main">
+                        <span className="theme-prev-hero" style={{ background: t.grad }} />
+                        <span className="theme-prev-row">
+                          <i />
+                          <i />
+                        </span>
+                      </span>
+                      {on && (
+                        <span className="theme-prev-chk">
+                          <Icon name="check" size={11} />
+                        </span>
+                      )}
+                    </span>
+                    <span className="theme-card-name">{t.short}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </Pop>
       <Pop label="Notifications" badge={home?.unread} button={<Icon name="mail" size={18} />}>
         {() => <Notifications onRead={reloadHome} />}
       </Pop>
@@ -399,6 +451,14 @@ function TopBar({ apps, app, home, reloadHome, openPalette, setDialog, onOpenMob
             )}
           </div>
           {me.employee && <Link href={`/r/employee/${me.employee}`}><Icon name="user" size={16} />My profile</Link>}
+          <div className="theme-pills" role="group" aria-label="Color theme">
+            {THEMES.map(t => (
+              <button key={t.key} type="button" className={`theme-pill ${theme === t.key ? 'on' : ''}`} onClick={() => setTheme(t.key)}>
+                <span className="theme-dot" style={{ background: t.color, width: 9, height: 9, boxShadow: 'none' }} />
+                <span>{t.short}</span>
+              </button>
+            ))}
+          </div>
           <button className="item" onClick={() => setDialog(<Preferences me={me} toast={toast} onClose={() => setDialog(null)} />)}>
             <Icon name="bell" size={16} />Preferences
           </button>
@@ -472,9 +532,12 @@ function Home({ apps, home }) {
       <div className="page home-page">
         {me.employee && !nav.q.get('apps') && <EssHome />}
         <section className="panel launcher" aria-labelledby="apps-h">
-          <div className="panel-head" style={{ flexWrap: 'wrap' }}>
+          <div className="panel-head launcher-head">
             <h2 id="apps-h">All modules</h2>
-            <input className="input launcher-find" placeholder="Filter modules…" aria-label="Find an app" value={q} onChange={e => setQ(e.target.value)} />
+            <div className="launcher-search">
+              <Icon name="search" size={16} />
+              <input className="input launcher-find" placeholder="Filter modules…" aria-label="Find an app" value={q} onChange={e => setQ(e.target.value)} />
+            </div>
           </div>
           <div className="launcher-grid">
             {ws.map(w => (
@@ -500,7 +563,26 @@ export default function App() {
   const [palette, setPalette] = useState(false);
   const [dialog, setDialog] = useState(null);
   const [mini, setMini] = useState(() => { try { return localStorage.getItem('hrms:rail') === '1'; } catch { return false; } });
+  const [theme, setThemeState] = useState('blue');
   const [mobOpen, setMobOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('hrms:theme');
+      if (saved && ['blue', 'ruby', 'emerald'].includes(saved)) {
+        setThemeState(saved);
+        if (saved === 'blue') delete document.documentElement.dataset.theme;
+        else document.documentElement.dataset.theme = saved;
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  const setTheme = useCallback(t => {
+    setThemeState(t);
+    try { localStorage.setItem('hrms:theme', t); } catch { /* ignore */ }
+    if (t === 'blue') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = t;
+  }, []);
 
   const toggleMini = useCallback(v => {
     setMini(v);
@@ -573,7 +655,7 @@ export default function App() {
         <a href="#main" className="sr">Skip to content</a>
         <LeftRail apps={apps} app={app} menu={menu} badge={home.data?.badge} mini={mini} setMini={toggleMini} mobOpen={mobOpen} setMobOpen={setMobOpen} />
         <div className="main-col">
-          <TopBar apps={apps} app={app} home={home.data} reloadHome={home.reload} setDialog={setDialog} openPalette={() => setPalette(true)} onOpenMobMenu={() => setMobOpen(true)} />
+          <TopBar apps={apps} app={app} home={home.data} reloadHome={home.reload} setDialog={setDialog} openPalette={() => setPalette(true)} onOpenMobMenu={() => setMobOpen(true)} theme={theme} setTheme={setTheme} />
           {app && <SubNav app={app} menu={menu} />}
           <main id="main" style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>{body}</main>
         </div>
