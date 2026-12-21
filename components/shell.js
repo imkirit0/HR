@@ -378,7 +378,7 @@ function TopBar({ apps, app, home, reloadHome, openPalette, setDialog, onOpenMob
         {close => (
           <>
             <div className="pop-head">
-              <span className="row gap8"><Icon name="palette" size={15} style={{ color: activeTheme.color }} />Theme</span>
+              <span className="row gap8"><Icon name="palette" size={15} style={{ color: activeTheme.color }} />Themes</span>
               <span className="muted" style={{ fontSize: 11.5, fontWeight: 500 }}>Color palette</span>
             </div>
             <div className="theme-cards">
