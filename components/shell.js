@@ -451,14 +451,6 @@ function TopBar({ apps, app, home, reloadHome, openPalette, setDialog, onOpenMob
             )}
           </div>
           {me.employee && <Link href={`/r/employee/${me.employee}`}><Icon name="user" size={16} />My profile</Link>}
-          <div className="theme-pills" role="group" aria-label="Color theme">
-            {THEMES.map(t => (
-              <button key={t.key} type="button" className={`theme-pill ${theme === t.key ? 'on' : ''}`} onClick={() => setTheme(t.key)}>
-                <span className="theme-dot" style={{ background: t.color, width: 9, height: 9, boxShadow: 'none' }} />
-                <span>{t.short}</span>
-              </button>
-            ))}
-          </div>
           <button className="item" onClick={() => setDialog(<Preferences me={me} toast={toast} onClose={() => setDialog(null)} />)}>
             <Icon name="bell" size={16} />Preferences
           </button>

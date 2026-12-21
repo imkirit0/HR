@@ -146,7 +146,7 @@ function ApprovalPanel({ model, id, onDone }) {
 }
 
 // ---------- chatter (PRD 7.7) ----------
-export function Chatter({ model, id, stamp }) {
+export function Chatter({ model, id, stamp, onEmptyChange }) {
   const { toast } = useApp();
   const { data, reload } = useLoad(() => api(`thread/${model}/${id}`), [model, id, stamp]);
   const [mode, setMode] = useState(null);
@@ -154,6 +154,9 @@ export function Chatter({ model, id, stamp }) {
   const [act, setAct] = useState({ type: 'todo', due: today() });
   const [busy, setBusy] = useState(false);
   const drop = useRef();
+
+  const isEmpty = !data || (!data.messages.length && !data.activities.length && !data.files.length && !mode);
+  useEffect(() => { onEmptyChange?.(isEmpty); }, [isEmpty, onEmptyChange]);
 
   const send = async () => {
     setBusy(true);
@@ -178,10 +181,10 @@ export function Chatter({ model, id, stamp }) {
     reload();
   };
 
-  if (!data) return <div className="card"><Skeleton rows={4} /></div>;
+  if (!data) return null;
   return (
-    <div className="chatter" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); files(e.dataTransfer.files); }}>
-      <div className="row wrap" style={{ marginBottom: 10 }}>
+    <div className={`chatter ${isEmpty ? 'is-empty' : ''}`} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); files(e.dataTransfer.files); }}>
+      <div className="row wrap" style={{ marginBottom: isEmpty ? 0 : 10 }}>
         <button className={`btn sm ${mode === 'message' ? 'primary' : ''}`} onClick={() => setMode(mode === 'message' ? null : 'message')}>Send message</button>
         <button className={`btn sm ${mode === 'note' ? 'primary' : ''}`} onClick={() => setMode(mode === 'note' ? null : 'note')}>Log note</button>
         <button className={`btn sm ${mode === 'activity' ? 'primary' : ''}`} onClick={() => setMode(mode === 'activity' ? null : 'activity')}>Activities</button>
@@ -194,6 +197,7 @@ export function Chatter({ model, id, stamp }) {
         </span>
       </div>
 
+      {!isEmpty && (
       <div className="card pad">
         {(mode === 'message' || mode === 'note') && (
           <div className="stack" style={{ marginBottom: 14 }}>
@@ -274,6 +278,7 @@ export function Chatter({ model, id, stamp }) {
         ))}
         {!data.messages.length && <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>No messages yet.</p>}
       </div>
+      )}
     </div>
   );
 }
@@ -296,10 +301,11 @@ export function RecordPage({ model, id }) {
   const [errs, setErrs] = useState('');
   const [tab, setTab] = useState(0);
   const [stamp, setStamp] = useState(0);
+  const [chatterEmpty, setChatterEmpty] = useState(true);
   const [dialog, setDialog] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { setDraft(isNew ? defaults : {}); setErrs(''); }, [model, id]); // eslint-disable-line
+  useEffect(() => { setDraft(isNew ? defaults : {}); setErrs(''); setChatterEmpty(true); }, [model, id]); // eslint-disable-line
   const dirty = Object.keys(draft).some(k => !k.startsWith('_n_'));
   const set = (k, v) => setDraft(d => ({ ...d, [k]: v }));
   const list = useMemo(() => { try { return JSON.parse(sessionStorage.getItem('hrms:list') || 'null'); } catch { return null; } }, [id]);
@@ -436,7 +442,7 @@ export function RecordPage({ model, id }) {
       </div>
 
       <div className="content">
-        <div className={`form-layout page ${m.chatter && !isNew ? 'has-chatter' : ''}`}>
+        <div className={`form-layout page ${m.chatter && !isNew && !chatterEmpty ? 'has-chatter' : ''}`}>
           <div className="stack">
             {errs && <div className="banner danger" role="alert">{errs}</div>}
             {rec.active === false && (
@@ -494,7 +500,7 @@ export function RecordPage({ model, id }) {
             {!isNew && m.approval && <ApprovalPanel model={model} id={id} onDone={refresh} key={stamp} />}
             {X.bottom?.(ctx)}
           </div>
-          {m.chatter && !isNew && <Chatter model={model} id={id} stamp={stamp} />}
+          {m.chatter && !isNew && <Chatter model={model} id={id} stamp={stamp} onEmptyChange={setChatterEmpty} />}
         </div>
       </div>
       {dialog}
