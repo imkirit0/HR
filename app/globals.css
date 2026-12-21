@@ -3121,6 +3121,16 @@ table.list tfoot td {
   font-size: 12.5px;
 }
 
+/* steps fill the space left by the buttons, so when they wrap they span the whole bottom row */
+.actionbar .statusbar {
+  flex: 1 1 auto;
+}
+
+.actionbar .statusbar span {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
 .statusbar span.done {
   color: var(--success-text);
   background: var(--success-bg);
