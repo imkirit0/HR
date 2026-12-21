@@ -2,21 +2,7 @@
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase/browser';
-
-const DEMO = [
-  ['neha', 'Neha', 'HR Executive'],
-  ['priya', 'Priya', 'Department Manager'],
-  ['rahul', 'Rahul', 'Employee / Faculty'],
-  ['fathima', 'Fathima', 'Area Coordinator'],
-  ['sneha', 'Sneha', 'Payroll Officer'],
-  ['rajesh', 'Rajesh', 'Finance Head (checker)'],
-  ['meera', 'Meera', 'HR Head'],
-  ['divya', 'Divya', 'Recruitment'],
-  ['anjali', 'Anjali', 'Reception / Security'],
-  ['anil', 'Anil', 'Management'],
-  ['deepak', 'Deepak', 'System Admin'],
-  ['admin', 'Admin', 'Super Admin'],
-];
+import { DEMO } from '@/lib/demo-accounts';
 
 function Login() {
   const next = useSearchParams().get('next');
