@@ -25,8 +25,8 @@ Demo accounts are listed on the sign-in page (set `NEXT_PUBLIC_DEMO_LOGINS=1`). 
 | priya@ (Department Manager) | Approvals inbox, team presence, team timeline |
 | rahul@ (Employee) | Check-in, Time Off, payslip, tickets (also the phone layout) |
 | fathima@ (Area Coordinator) | Trips, trip wallet, expenses |
-| sneha@ (Payroll) then rajesh@ (checker) | Payroll run: exceptions, send to checker, approve, publish |
-| meera@ (HR Head), divya@ (Recruitment), anjali@ (Reception), anil@ (Management), deepak@ / admin@ (admin, Super Admin) | Offers, pipeline, visitors, dashboards, settings, audit log |
+| sneha@ (HR, Payroll) then admin@ (Super Admin, checker) | Payroll run: exceptions, send to checker, approve, publish |
+| meera@ (HR Head), divya@ (HR, Recruitment), anjali@ (Reception), anil@ (CEO, Department Manager), rajesh@ (Finance Head, Department Manager), deepak@ (IT Administrator, Employee), admin@ (Super Admin) | Offers, pipeline, visitors, dashboards, settings, audit log |
 
 ## Use a hosted Supabase project
 
