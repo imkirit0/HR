@@ -104,7 +104,7 @@ function RadialTimeTracker({ day, clock, worked, reload }) {
     const send = async pos => {
       try {
         const r = await x('punch', pos || {}, { queue: { at: localNow() } });
-        toast(r.queued ? 'No connection. Saved on this device and will sync with the original time.' : `Checked ${r.point === 'in' ? 'in' : 'out'} at ${r.time}`);
+        toast(r.queued ? 'No connection. Saved on this device. It will sync when you are back online, and your manager may review the time.' : `Checked ${r.point === 'in' ? 'in' : 'out'} at ${r.time}`);
         reload();
       } catch (e) { toast(e.message, { error: true }); }
       setBusy(false);

@@ -43,5 +43,6 @@ The first character of the serial in the photo could be the letter O or the numb
 
 ## Limits to know
 
+- **Going live:** the production app refuses the machine until the office's public IP is in `ICLOCK_ALLOWED_IPS`. This PC's `npm run dev` is not affected.
 - **Running app:** this only works while this PC is on and the app is running. The machine stores punches while the PC is off and sends them later.
 - **Address change:** if this PC's address changes from 192.168.0.118, the machine stops connecting. Reserve that address for this PC in the router.

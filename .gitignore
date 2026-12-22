@@ -1,7 +1,10 @@
 node_modules
 .next
 .env*.local
-graphify-out/cache
+graphify-out/*
+!graphify-out/GRAPH_REPORT.md
+docs/prd/graphify-out/
+.impeccable/hook.cache.json
 supabase/.temp
 supabase/.branches
 .next-dev.log
