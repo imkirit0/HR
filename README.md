@@ -13,7 +13,7 @@ npx supabase start -x realtime,edge-runtime,logflare,vector,imgproxy,supavisor  
 npx supabase status -o env        # copy API_URL, PUBLISHABLE_KEY, SECRET_KEY into .env.local (see .env.example)
 npm run seed -- --reset           # demo data + one Supabase Auth account per demo user
 npm run dev                       # http://localhost:3000
-npm test                          # 14 tests: PRD acceptance scenarios, role boundaries, all-roles smoke test
+npm test                          # PRD acceptance scenarios, role boundaries, all-roles smoke test, money and scale paths
 ```
 
 Demo accounts are listed on the sign-in page (set `NEXT_PUBLIC_DEMO_LOGINS=1`). Every demo password is `Gtec@2026`
@@ -32,10 +32,16 @@ Demo accounts are listed on the sign-in page (set `NEXT_PUBLIC_DEMO_LOGINS=1`). 
 
 1. Create a project, then `npx supabase link --project-ref <ref>` and `npx supabase db push` (applies `supabase/migrations`).
 2. Put the project URL, publishable key and secret key in `.env.local` (or your host's environment variables).
-3. In Supabase Auth: turn **off** public sign-ups, and turn on MFA for HR, Payroll, Finance and admin users.
-4. `npm run seed -- --reset` for demo data, or start empty: create the first user in Supabase Auth, then insert a matching
-   `user` record with role `su` (the seed script shows the shape).
-5. Schedule a daily call to `GET /api/cron` with `Authorization: Bearer $CRON_SECRET` (reminders also run opportunistically, at most hourly, while people use the app).
+3. In Supabase Auth: turn **off** public sign-ups and keep TOTP MFA enabled. HR and Super Admin users set up an authenticator
+   app at their first sign-in; the API refuses them without it. If someone loses their phone, remove their factor in Supabase
+   Auth and they set it up again.
+4. Real installation: set `SEED_PASSWORD`, then `npm run seed -- --config --admin you@example.com`. It creates the settings,
+   leave types, workflows and templates plus one Super Admin, and no demo people. Review every setting, then import employees.
+   For demo data on a hosted project use `npm run seed`. `--reset` deletes every record, so it is refused unless the
+   database is on this machine or `SEED_ALLOW_RESET=1` is set.
+5. **Required:** schedule a daily `GET /api/cron` with `Authorization: Bearer $CRON_SECRET`. Leave accrual, reminders,
+   scheduled transfers and separations run only from there. Pick a time after midnight India time (18:35 UTC = 00:05 IST).
+6. Apply migrations before deploying the app. `supabase/rollbacks/` holds the script that undoes the matching migration.
 
 ## Connect an eSSL X990-C fingerprint terminal
 
@@ -47,8 +53,9 @@ Demo accounts are listed on the sign-in page (set `NEXT_PUBLIC_DEMO_LOGINS=1`). 
 4. The terminal connects, appears **Online** under Devices, and every punch arrives within seconds. Punches whose user ID
    is not mapped to an employee are kept and flagged *unmapped*; fix the employee's ID and they count.
 
-The terminal is identified only by its serial number (the ADMS protocol has no password), so keep it on the office
-network or behind a VPN/firewall rule that only lets the terminal reach `/iclock`.
+The terminal is identified only by its serial number (the ADMS protocol has no password), so production accepts pushes only
+from the addresses in `ICLOCK_ALLOWED_IPS` (the office's public IP) and refuses all of them until it is set. The check reads
+the last `X-Forwarded-For` entry, so the app must sit behind a proxy that writes it (Vercel does); otherwise use a firewall rule or VPN.
 
 ## How it is built
 
@@ -64,7 +71,7 @@ network or behind a VPN/firewall rule that only lets the terminal reach `/iclock
   transaction with optimistic version checks. The audit log is append-only (database trigger).
 - `components/`: `views.js` (list, kanban, calendar, pivot, graph, activity, search bar), `form.js` (record page,
   status bar, approval path, chatter), `shell.js` (top bar, home, command palette), `screens*.js` (the mockup screens).
-- `app/api/[...path]/route.js`: Supabase Auth session, 30-minute idle timeout, CSRF header check, uploads to a private
+- `app/api/[...path]/route.js`: Supabase Auth session, 30-minute idle timeout, CSRF header check, two-step sign-in for HR and Super Admin, uploads to a private
   Storage bucket, then the framework-free API in `lib/server/api.js`.
 
 ## What is in, by PRD module
@@ -94,7 +101,8 @@ These need a decision, a provider or hardware that the PRD lists as open (Sectio
 - **Payslip PDF**: payslips print to PDF from the browser; password-protected PDF generation is not built.
 - **Statutory maths**: PF, ESI, PT, TDS and gratuity follow the seeded settings, which are *proposed* values. Have the
   payroll and legal advisers validate them (and run the two parallel payroll runs the PRD requires) before real use.
-- **Offline**: check-ins and expense lines are queued in the browser and synced with their original time. Receipt
+- **Offline**: check-ins and expense lines are queued in the browser. A check-in is recorded at the time it reaches the server;
+  the phone's own time is kept beside it and flagged for review when they differ by more than 5 minutes. Receipt
   photos need a connection, and there is no service worker, so the app must already be open.
 - **Kiosk**: a full-screen mode inside a signed-in session; device binding (a dedicated kiosk credential) is not built.
 - **Smaller P1/P2 items not built**: inline list editing, saved export templates, scheduled report emails, daily digest,
@@ -107,5 +115,5 @@ These need a decision, a provider or hardware that the PRD lists as open (Sectio
 
 ## Knowledge graph of the PRD
 
-`graphify-out/graph.html` (open in a browser), `GRAPH_REPORT.md` and `graph.json`: 257 concepts and 597 links across the
+`graphify-out/GRAPH_REPORT.md` (run `/graphify` to rebuild the interactive graph): 257 concepts and 597 links across the
 30 modules, roles, data model, business rules and releases.

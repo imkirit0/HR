@@ -1,17 +1,19 @@
 'use client';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase/browser';
 import { DEMO } from '@/lib/demo-accounts';
 
 function Login() {
-  const next = useSearchParams().get('next');
+  const params = useSearchParams(); const next = params.get('next');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [showDemo, setShowDemo] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [mfa, setMfa] = useState(null); // second step: { id, qr?, secret? }; qr only while setting up
+  const [code, setCode] = useState('');
   const hasDemo = process.env.NEXT_PUBLIC_DEMO_LOGINS === '1';
 
   const signIn = async (e, em = email, pw = password) => {
@@ -24,8 +26,41 @@ function Login() {
       setBusy(false);
       return;
     }
-    location.href = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
+    await secondStep();
   };
+  const enter = () => { location.href = next && next.startsWith('/') && !next.startsWith('//') ? next : '/'; };
+
+  // The server decides who needs a second factor (route.js); this page only collects it.
+  const secondStep = async () => {
+    setBusy(true);
+    const auth = supabase().auth.mfa;
+    try {
+      const { data: factors, error } = await auth.listFactors();
+      if (error) throw error;
+      if (factors.totp[0]) setMfa({ id: factors.totp[0].id });
+      else {
+        const res = await fetch('/api/me', { headers: { 'x-hrms': '1' } });
+        if ((await res.json().catch(() => null))?.code !== 'mfa') return enter();
+        for (const f of factors.all.filter(f => f.status !== 'verified')) await auth.unenroll({ factorId: f.id }); // left over from an unfinished setup
+        const { data, error: e } = await auth.enroll({ factorType: 'totp', issuer: 'G-TEC HRMS' });
+        if (e) throw e;
+        setMfa({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
+      }
+    } catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+  const verify = async e => {
+    e.preventDefault();
+    setBusy(true);
+    setErr('');
+    const { error } = await supabase().auth.mfa.challengeAndVerify({ factorId: mfa.id, code });
+    if (!error) return enter();
+    setErr('That code is not right or has expired. Enter the current code from your app.');
+    setCode('');
+    setBusy(false);
+  };
+  const needsMfa = params.get('mfa') === '1'; // already signed in, sent here by the app
+  useEffect(() => { if (needsMfa) secondStep(); }, [needsMfa]); // eslint-disable-line
 
   return (
     <main className="login-stage-wrap">
@@ -73,11 +108,11 @@ function Login() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/logo.png?v=2" alt="" width="44" height="46" style={{ objectFit: 'contain', display: 'block' }} />
               </span>
-              <h2>Welcome to G-TEC HRMS</h2>
-              <p>Sign in with your work account to continue</p>
+              <h2>{!mfa ? 'Welcome to G-TEC HRMS' : mfa.qr ? 'Set up two-step sign-in' : 'Enter your sign-in code'}</h2>
+              <p>{!mfa ? 'Sign in with your work account to continue' : mfa.qr ? 'Your role can see salary and bank details, so it needs a second step. Scan this with an authenticator app.' : 'Open your authenticator app and enter the 6-digit code for G-TEC HRMS.'}</p>
             </div>
 
-            {hasDemo && (
+            {hasDemo && !mfa && (
               <>
                 <div className="stack gap8" style={{ marginBottom: 14 }}>
                   <button
@@ -126,6 +161,23 @@ function Login() {
               </>
             )}
 
+            {mfa ? (
+            <form onSubmit={verify} className="stack" style={{ gap: 12 }} aria-label="Two-step sign-in">
+              {mfa.qr && (
+                <div className="stack" style={{ gap: 8, alignItems: 'center' }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={mfa.qr} alt="QR code for your authenticator app" width="180" height="180" style={{ background: '#fff', padding: 8 }} />
+                  <p style={{ fontSize: 12.5, textAlign: 'center', margin: 0 }}>Cannot scan? Enter this key instead:<br /><b style={{ overflowWrap: 'anywhere' }}>{mfa.secret}</b></p>
+                </div>
+              )}
+              <div>
+                <label className="login-lbl" htmlFor="code">6-digit code</label>
+                <input id="code" className="login-input" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus value={code} onChange={e => setCode(e.target.value.trim())} />
+              </div>
+              {err && <div className="banner danger" role="alert" style={{ padding: '9px 12px', fontSize: 13 }}>{err}</div>}
+              <button className="login-dark-btn" disabled={busy}>{busy ? 'Checking…' : 'Verify and continue'}</button>
+            </form>
+            ) : (
             <form onSubmit={signIn} className="stack" style={{ gap: 12 }} aria-label="Sign in">
               <div>
                 <label className="login-lbl" htmlFor="email">Email</label>
@@ -176,6 +228,7 @@ function Login() {
                 {busy ? 'Signing in…' : 'Sign in'}
               </button>
             </form>
+            )}
 
             <p className="login-footnote">
               We only ask for your assigned credentials — access is governed by your role.

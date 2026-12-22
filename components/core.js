@@ -9,12 +9,13 @@ export async function api(path, { method = 'GET', body, query, queue } = {}) {
   const qs = query ? '?' + new URLSearchParams(Object.entries(query).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : v])) : '';
   let res;
   try { res = await fetch(`/api/${path}${qs}`, { method, headers: body ? { 'content-type': 'application/json', 'x-hrms': '1' } : { 'x-hrms': '1' }, body: body ? JSON.stringify(body) : undefined }); }
-  catch (e) { // NFR-13: capture offline, sync later with the original timestamp
+  catch (e) { // NFR-13: capture offline, sync later; the original time is sent as a claim
     if (queue) { const q = JSON.parse(localStorage.getItem(QKEY) || '[]'); q.push({ path, method, body: { ...body, ...queue } }); localStorage.setItem(QKEY, JSON.stringify(q)); return { queued: true }; }
     throw new Error('You are offline. Check your connection and try again.');
   }
   if (res.status === 401 && typeof window !== 'undefined' && !location.pathname.startsWith('/login')) { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); return new Promise(() => {}); }
   const data = await res.json().catch(() => null);
+  if (data?.code === 'mfa' && !location.pathname.startsWith('/login')) { location.href = '/login?mfa=1&next=' + encodeURIComponent(location.pathname + location.search); return new Promise(() => {}); }
   if (!res.ok) throw Object.assign(new Error(data?.error || 'Request failed'), { status: res.status });
   return data;
 }
