@@ -1,9 +1,9 @@
 'use client';
 // Custom screens from the PRD mockups: ESS home (Fig 8), Time Off (Fig 3), Approvals inbox (Fig 4),
 // Entry/Exit day view (Fig 5) and kiosk. Payroll, settings and the rest live in screens2.js.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { api, x, useLoad, useApp, useNav, Icon, Avatar, Chip, StateChip, Skeleton, Empty, ErrorBanner, Dialog, Input, Select, FileInput, downloadCsv, fdate, fdt, inr, title, tone, today, addDays, pad, period } from './core';
+import { api, x, useLoad, useApp, useNav, Icon, Avatar, Chip, Skeleton, Empty, ErrorBanner, Dialog, Input, Select, FileInput, downloadCsv, fdate, fdt, title, tone, today, addDays, pad } from './core';
 import { MonthGrid } from './views';
 import { SCREENS2 } from './screens2';
 

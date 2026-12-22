@@ -49,11 +49,14 @@ async function run(req, { params }) {
     const supa = await sessionClient();
     const { data: { user: authUser } } = await supa.auth.getUser();
     if (!authUser) return json({ error: 'Please sign in' }, 401);
-    const jar = await cookies(); const seen = Number(jar.get('hrms_seen')?.value || 0);
-    if (seen && Date.now() - seen > IDLE_MS) { await supa.auth.signOut(); jar.delete('hrms_seen'); return json({ error: 'You were signed out after 30 minutes without activity' }, 401); }
-    jar.set('hrms_seen', String(Date.now()), { httpOnly: true, sameSite: 'lax', path: '/', secure: process.env.NODE_ENV === 'production' });
+    // Idle time counts from the last request or, straight after signing in, from the sign-in itself. The cookie outlives the browser, like the session does.
+    const aal = (await supa.auth.mfa.getAuthenticatorAssuranceLevel()).data;
+    const signIns = (aal?.currentAuthenticationMethods || []).map(m => m.timestamp * 1000).filter(Boolean);
+    const jar = await cookies(); const seen = Math.max(Number(jar.get('hrms_seen')?.value) || 0, ...(signIns.length ? signIns : [Date.parse(authUser.last_sign_in_at) || 0]));
+    if (Date.now() - seen > IDLE_MS) { await supa.auth.signOut({ scope: 'local' }); jar.delete('hrms_seen'); return json({ error: 'You were signed out after 30 minutes without activity' }, 401); }
+    jar.set('hrms_seen', String(Date.now()), { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 400 * 864e2, secure: process.env.NODE_ENV === 'production' });
     // Demo sign-ins have a public password, so a second factor would protect nothing there; the flag is never set in production.
-    const mfaOk = process.env.NEXT_PUBLIC_DEMO_LOGINS === '1' || (await supa.auth.mfa.getAuthenticatorAssuranceLevel()).data?.currentLevel === 'aal2';
+    const mfaOk = process.env.NEXT_PUBLIC_DEMO_LOGINS === '1' || aal?.currentLevel === 'aal2';
 
     const ctxOf = () => {
       let u = db.one('user', x => x.auth_id === authUser.id);
@@ -63,8 +66,9 @@ async function run(req, { params }) {
       return E.mkctx(u, { source: /Mobi|Android|iPhone/.test(req.headers.get('user-agent') || '') ? 'mobile' : 'web' });
     };
     if (path[0] === 'upload' && method === 'POST') {
-      const form = await req.formData(); const uid = await db.withStore(() => ctxOf().user.id);
-      return json(await store(form.get('file'), { by: uid, model: form.get('model') || null, record: Number(form.get('record')) || null }));
+      const form = await req.formData(); const model = form.get('model') || null, record = Number(form.get('record')) || null;
+      const by = await db.withStore(() => { const ctx = ctxOf(); if (model || record) E.mayAttach(ctx, model, record); return ctx.user.id; });
+      return json(await store(form.get('file'), { by, model, record }));
     }
     if (path[0] === 'file') {
       const a = await db.withStore(() => {

@@ -2,6 +2,7 @@
 // Client foundation: API access, formatting, and the shared UI primitives every module reuses (PRD 5.2).
 import { Children, createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+import { csvCell, csvValue } from '../lib/csv';
 
 // ---------- API ----------
 const QKEY = 'hrms:offline';
@@ -20,13 +21,22 @@ export async function api(path, { method = 'GET', body, query, queue } = {}) {
   return data;
 }
 export const x = (fn, args = {}, opt) => api('x/' + fn, { method: 'POST', body: args, ...opt });
+const queued = () => JSON.parse(localStorage.getItem(QKEY) || '[]');
+let flushing = false;
+/** Sends what was captured offline. An item leaves the queue only once the server took it or refused it for good; the refusals are returned so the user can be told. */
 export async function flushOffline() {
-  const q = JSON.parse(localStorage.getItem(QKEY) || '[]'); if (!q.length || !navigator.onLine) return 0;
-  const left = []; let n = 0;
-  for (const it of q) { try { await api(it.path, { method: it.method, body: it.body }); n++; } catch (e) { if (!e.status) left.push(it); } }
-  localStorage.setItem(QKEY, JSON.stringify(left)); return n;
+  const out = { sent: 0, kept: 0, refused: [] }; if (flushing || !navigator.onLine) return out;
+  flushing = true;
+  try {
+    for (let n = queued().length; n > 0; n--) {
+      const it = queued()[out.kept];
+      try { await api(it.path, { method: it.method, body: it.body }); out.sent++; }
+      catch (e) { if (!e.status || e.status === 409 || e.status === 429 || e.status >= 500) { out.kept++; continue; } out.refused.push({ at: it.body?.at, error: e.message }); }
+      const q = queued(); q.splice(out.kept, 1); localStorage.setItem(QKEY, JSON.stringify(q)); // read again: something may have been captured meanwhile
+    }
+  } finally { flushing = false; }
+  return out;
 }
-export const offlineCount = () => { try { return JSON.parse(localStorage.getItem(QKEY) || '[]').length; } catch { return 0; } };
 export async function upload(file, extra = {}, base = 'upload') {
   const fd = new FormData(); fd.append('file', file); for (const [k, v] of Object.entries(extra)) if (v != null) fd.append(k, v);
   const res = await fetch(`/api/${base}`, { method: 'POST', headers: { 'x-hrms': '1' }, body: fd }); const d = await res.json().catch(() => null);
@@ -229,7 +239,7 @@ export function Value({ f, rec }) {
   }
 }
 export function downloadCsv(name, header, rows) {
-  const esc = c => `"${String(c ?? '').replace(/"/g, '""')}"`; const blob = new Blob(['﻿' + [header, ...rows].map(r => r.map(esc).join(',')).join('\n')], { type: 'text/csv' });
+  const blob = new Blob(['﻿' + [header, ...rows].map(r => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
 }
 export function parseCsv(text) {
@@ -238,6 +248,6 @@ export function parseCsv(text) {
     if (q) { if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
     else if (c === '"') q = true; else if (c === ',') { row.push(cur); cur = ''; } else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; } else if (c !== '\r') cur += c; }
   if (cur || row.length) { row.push(cur); rows.push(row); }
-  const [head, ...body] = rows.filter(r => r.some(c => c.trim())); return body.map(r => Object.fromEntries((head || []).map((h, i) => [h.replace(/^﻿/, '').trim(), r[i] ?? ''])));
+  const [head, ...body] = rows.filter(r => r.some(c => c.trim())); return body.map(r => Object.fromEntries((head || []).map((h, i) => [h.replace(/^﻿/, '').trim(), csvValue(r[i] ?? '')])));
 }
 export const Bars = ({ data, money, color }) => { const max = Math.max(1, ...data.map(d => d.value)); return <div className="bars">{data.map(d => <div className="b1" key={d.label}><span className="ellipsis" title={d.label}>{title(d.label)}</span><i style={{ width: `${(d.value / max) * 100}%`, background: color }} /><span className="num">{money ? inr(d.value) : d.value}</span></div>)}{!data.length && <span className="muted">No data yet</span>}</div>; };

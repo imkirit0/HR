@@ -53,7 +53,7 @@ export const Row = ({ label, children, wide, htmlFor }) => (
 export function Field({ m, name, rec, draft, set, canWrite: mayWrite, label }) {
   const { toast, me } = useApp();
   const f = m.fields[name];
-  const fixed = rec.id && name === m.owner && rec[name] != null && !['visit', 'requisition'].includes(m.name);
+  const fixed = rec.id && name === m.owner && rec[name] != null && !['visit', 'requisition', 'user'].includes(m.name);
   const canWrite = mayWrite && !fixed && !(rec._lock && !rec._lock.includes(name)) && !(f?.by && !(rec.id && [f.by, 'su'].some(r => me.roles.includes(r)) && rec[m.owner] !== me.employee)); // mirrors the server's rules
   const [shown, setShown] = useState(null);
   if (!f || (rec._hidden || []).includes(name) || (rec.id && !(name in rec) && f.group && !canWrite)) return null;
@@ -185,6 +185,7 @@ export function Chatter({ model, id, stamp, onEmptyChange }) {
     } catch (e) { toast(e.message, { error: true }); }
   };
   const files = async list => {
+    if (!data.attach) return toast('You cannot add files to this record', { error: true });
     for (const f of list) { try { await upload(f, { model, record: id }); } catch (e) { toast(e.message, { error: true }); } }
     reload();
   };
@@ -196,9 +197,9 @@ export function Chatter({ model, id, stamp, onEmptyChange }) {
         <button className={`btn sm ${mode === 'message' ? 'primary' : ''}`} onClick={() => setMode(mode === 'message' ? null : 'message')}>Send message</button>
         <button className={`btn sm ${mode === 'note' ? 'primary' : ''}`} onClick={() => setMode(mode === 'note' ? null : 'note')}>Log note</button>
         <button className={`btn sm ${mode === 'activity' ? 'primary' : ''}`} onClick={() => setMode(mode === 'activity' ? null : 'activity')}>Activities</button>
-        <label className="row muted right" style={{ cursor: 'pointer', fontSize: 13 }} title="Attach files (or drop them here)">
+        <label className="row muted right" style={{ cursor: data.attach ? 'pointer' : 'default', fontSize: 13 }} title={data.attach ? 'Attach files (or drop them here)' : 'Files'}>
           <Icon name="clip" size={15} />{data.files.length}
-          <input ref={drop} type="file" multiple className="sr" onChange={e => files(e.target.files)} />
+          <input ref={drop} type="file" multiple disabled={!data.attach} className="sr" onChange={e => files(e.target.files)} />
         </label>
         <span className="row muted" style={{ fontSize: 13 }} title="Followers">
           <Icon name="users" size={15} />{new Set(data.messages.filter(z => z.kind === 'message').map(z => z.author)).size + 1}

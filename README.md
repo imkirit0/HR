@@ -16,6 +16,9 @@ npm run dev                       # http://localhost:3000
 npm test                          # PRD acceptance scenarios, role boundaries, all-roles smoke test, money and scale paths
 ```
 
+The tests run in memory. To also test saving and loading, set `HRMS_TEST_SUPABASE_URL` and `HRMS_TEST_SUPABASE_SECRET_KEY` to a
+local Supabase before `npm test`. That test adds a few records and removes them, and refuses a database on another machine.
+
 Demo accounts are listed on the sign-in page (set `NEXT_PUBLIC_DEMO_LOGINS=1`). Every demo password is `Gtec@2026`
 (change with `SEED_PASSWORD`). All names and numbers are sample data.
 

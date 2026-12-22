@@ -1,9 +1,9 @@
 'use client';
 // Payroll run (PRD 7.11, Fig 6), payslip, tax, settings, users, import, audit, org chart, departments,
 // visitors, recognition wall, 9-box, skills, exit trends, policies, privacy centre and dashboards.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { api, x, useLoad, useApp, useNav, Icon, Avatar, Chip, StateChip, Tag, Skeleton, Empty, ErrorBanner, Dialog, Input, Select, Bars, downloadCsv, parseCsv, fdate, fdt, inr, title, today, addDays, period } from './core';
+import { api, x, useLoad, useApp, useNav, Icon, Avatar, Chip, StateChip, Skeleton, Empty, ErrorBanner, Dialog, Input, Select, Bars, downloadCsv, parseCsv, fdate, fdt, inr, title, today, addDays, period } from './core';
 import { Head, Panel } from './screens';
 import { Chatter } from './form';
 

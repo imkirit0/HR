@@ -266,3 +266,7 @@ test('M-06, M-14 and L-04 budget by a second Super Admin, confirmation letter, t
   const e = person({ state: 'probation', probation_end: '2026-11-01' }), docs = () => db.find('letter', l => l.employee === e.id && l.kind === 'confirmation').length, was = docs(); E.act(as('Meera'), 'employee', e.id, 'confirm'); assert.equal(docs(), was + 1);
   let err; try { rpc.taxCertificate(e.ctx(), { employee: e.id }); } catch (x) { err = x; } assert.ok(!err || err.status < 500, String(err));
 }));
+test('Super Admin can link a user to another employee, or to none', () => S(async () => {
+  const su = as('Anaswer'), a = person(), b = db.insert('employee', { name: 'No Login', state: 'confirmed', active: true }), u = db.get('user', a.user), save = employee => rpc.userSave(su, { id: u.id, name: u.name, roles: [], employee, active: true });
+  await save(b.id); assert.equal(db.get('user', u.id).employee, b.id); await save(null); assert.equal(db.get('user', u.id).employee, null);
+}));

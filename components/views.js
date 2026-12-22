@@ -3,7 +3,7 @@
 // favourites, and the list, kanban, calendar, pivot, graph and activity views. Search state lives in the URL.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { api, x, useLoad, useApp, useNav, Icon, Avatar, Chip, StateChip, Tag, Stars, Skeleton, Empty, ErrorBanner, Dialog, Input, Select, Value, downloadCsv, fdate, inr, title, tone, today, addDays, pad } from './core';
+import { api, x, useLoad, useApp, useNav, Icon, Avatar, Chip, StateChip, Tag, Stars, Skeleton, Empty, ErrorBanner, Dialog, Select, Value, downloadCsv, fdate, inr, title, tone, today, addDays, pad } from './core';
 
 const COMPUTED = {
   _online: 'Status', _events: 'Events today', _wage_share: 'Wage share %', _wage_ok: 'Meets wage rule',

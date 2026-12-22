@@ -245,10 +245,6 @@ textarea {
   gap: 16px;
 }
 
-.gap24 {
-  gap: 24px;
-}
-
 .num {
   font-variant-numeric: tabular-nums;
 }
@@ -1962,19 +1958,6 @@ legend.lbl {
 }
 
 /* Crextio Stacked Dark-Navy Task / Onboarding Card */
-.stack-card {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  overflow: hidden;
-  grid-column: 4;
-  grid-row: 1 / span 2;
-  min-width: 0;
-}
-
-.stack-top {
-  padding: 18px 20px 14px;
-}
 
 .stack-dark {
   background: var(--tasks-grad);
@@ -2224,27 +2207,6 @@ legend.lbl {
 
 .notice-pills .row-item:first-child {
   padding-top: 10px;
-}
-
-.acc-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 13px 16px;
-  border-top: 1px solid var(--border);
-  color: var(--text);
-  font-weight: 600;
-  font-size: 13.5px;
-  text-decoration: none !important;
-  transition: background 0.12s var(--ease);
-}
-
-.acc-item:first-child {
-  border-top: 0;
-}
-
-.acc-item:hover {
-  background: var(--surface-2);
 }
 
 .week-days {
@@ -2890,12 +2852,6 @@ table.list tfoot td {
   font-size: 13px;
 }
 
-.pager-size {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .kcard:hover {
   border-color: rgba(26, 110, 232, 0.28);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 24px -6px rgba(10, 40, 82, 0.12);
@@ -2911,15 +2867,6 @@ table.list tfoot td {
   color: var(--muted);
   font-size: 13px;
   margin-top: 2px;
-}
-
-.kcard .foot {
-  position: absolute;
-  right: 16px;
-  bottom: 14px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
 }
 
 .kcols {
@@ -4530,11 +4477,6 @@ a.kpi:hover {
 
   .fusion-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .stack-card {
-    grid-column: auto;
-    grid-row: auto;
   }
 
   .fusion-bottom {

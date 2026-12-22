@@ -112,6 +112,17 @@ test('import: validation preview, error rows, rollback', () => S(() => {
   const r = rpc.importCommit(neha, { model: 'employee', rows }); assert.equal(r.imported, 1); const e = db.one('employee', x => x.name === 'Test Person'); assert.match(e.employee_code, /^GT-EMP-\d{5}$/); assert.equal(e.joining, '2026-11-01');
   rpc.importRollback(neha, { batch: r.batch }); assert.equal(db.one('employee', x => x.name === 'Test Person'), undefined);
 }));
+test('employee ID per joining year: GTE{YY}- numbers each year from 0001, never reusing one', () => S(() => {
+  const neha = as('Meera'); const ent = db.all('entity')[0]; const was = { id_pattern: ent.id_pattern, next_by_year: ent.next_by_year };
+  db.update('entity', ent.id, { id_pattern: 'GTE{YY}-', next_by_year: { 26: 2 } });
+  try {
+    const code = name => db.one('employee', x => x.name === name).employee_code;
+    const r = rpc.importCommit(neha, { model: 'employee', rows: [{ name: 'Year A', joining: '2026-12-01' }, { name: 'Year B', joining: '2027-01-05' }, { name: 'Year C', joining: '2026-12-02' }] });
+    assert.deepEqual(['Year A', 'Year B', 'Year C'].map(code), ['GTE26-0002', 'GTE27-0001', 'GTE26-0003']);
+    rpc.importRollback(neha, { batch: r.batch });
+    rpc.importCommit(neha, { model: 'employee', rows: [{ name: 'Year D', joining: '2026-12-03' }] }); assert.equal(code('Year D'), 'GTE26-0004'); // rolled-back numbers stay used
+  } finally { db.update('entity', ent.id, was); }
+}));
 test('recruitment to onboarding: accepted offer creates the joiner without retyping', () => S(() => {
   const j = db.one('onboarding', o => o.name === 'Ajmal N'); const e = db.get('employee', j.employee);
   assert.equal(e.state, 'pre_joining'); assert.equal(e.ctc, 408000); assert.ok(db.one('document', d => d.employee === e.id && d.category === 'offer'));

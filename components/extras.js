@@ -2,7 +2,7 @@
 // Model-specific parts of the record page: the employee form (PRD 7.6) and the panels other records need.
 import { useState } from 'react';
 import Link from 'next/link';
-import { api, x, useLoad, useApp, Icon, Avatar, Chip, StateChip, Tag, Dialog, Input, Select, FileInput, fdate, fdt, inr, title, today, addDays } from './core';
+import { api, x, useLoad, useApp, Icon, Avatar, Chip, Tag, Dialog, Input, Select, FileInput, fdate, fdt, inr, title, today, addDays } from './core';
 import { menuFor } from './apps';
 import { Lines, Field, Row } from './form';
 

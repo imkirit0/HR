@@ -590,7 +590,11 @@ export default function App() {
   const apps = useMemo(() => (data ? appsFor(data.user, data.can, data.meta) : []), [data]);
 
   useEffect(() => {
-    const f = () => flushOffline().then(n => n && toast(`${n} item${n > 1 ? 's' : ''} captured offline ${n > 1 ? 'were' : 'was'} synced`));
+    const f = () => flushOffline().then(({ sent, kept, refused }) => {
+      if (sent) toast(`${sent} item${sent > 1 ? 's' : ''} captured offline ${sent > 1 ? 'were' : 'was'} synced`);
+      if (kept) toast(`${kept} item${kept > 1 ? 's' : ''} captured offline could not be sent yet. Reload the page later to try again.`, { error: true });
+      for (const r of refused) toast(`Your offline check-in${r.at ? ` from ${fdt(r.at)}` : ''} was not accepted: ${r.error}. Ask for an attendance correction.`, { error: true });
+    });
     f();
     window.addEventListener('online', f);
     return () => window.removeEventListener('online', f);
