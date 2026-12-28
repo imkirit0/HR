@@ -3,6 +3,7 @@
 // module sub-navigation tabs, mobile drawer + bottom tab bar, and command palette.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { setQueueUser } from '../lib/offline';
 import { api, x, useLoad, useNav, useApp, AppCtx, Icon, Avatar, Chip, Dialog, AskDialog, Skeleton, ErrorBanner, flushOffline, fdt, rel } from './core';
 import { appsFor, findMenu, workspacesFor } from './apps';
 import { Action } from './views';
@@ -589,7 +590,10 @@ export default function App() {
   const ask = useCallback(a => new Promise(resolve => setAsking({ a, resolve })), []);
   const apps = useMemo(() => (data ? appsFor(data.user, data.can, data.meta) : []), [data]);
 
+  const userId = data?.user.id;
   useEffect(() => {
+    if (!userId) return;
+    setQueueUser(userId);
     const f = () => flushOffline().then(({ sent, kept, refused }) => {
       if (sent) toast(`${sent} item${sent > 1 ? 's' : ''} captured offline ${sent > 1 ? 'were' : 'was'} synced`);
       if (kept) toast(`${kept} item${kept > 1 ? 's' : ''} captured offline could not be sent yet. Reload the page later to try again.`, { error: true });
@@ -598,7 +602,7 @@ export default function App() {
     f();
     window.addEventListener('online', f);
     return () => window.removeEventListener('online', f);
-  }, [toast]);
+  }, [toast, userId]);
 
   useEffect(() => {
     const k = e => {

@@ -3,15 +3,15 @@
 import { Children, createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { csvCell, csvValue } from '../lib/csv';
+import { capture, flush } from '../lib/offline';
 
 // ---------- API ----------
-const QKEY = 'hrms:offline';
-export async function api(path, { method = 'GET', body, query, queue } = {}) {
+export async function api(path, { method = 'GET', body, query, queue, user } = {}) {
   const qs = query ? '?' + new URLSearchParams(Object.entries(query).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : v])) : '';
   let res;
-  try { res = await fetch(`/api/${path}${qs}`, { method, headers: body ? { 'content-type': 'application/json', 'x-hrms': '1' } : { 'x-hrms': '1' }, body: body ? JSON.stringify(body) : undefined }); }
+  try { res = await fetch(`/api/${path}${qs}`, { method, headers: { 'x-hrms': '1', ...(body && { 'content-type': 'application/json' }), ...(user && { 'x-hrms-user': String(user) }) }, body: body ? JSON.stringify(body) : undefined }); }
   catch (e) { // NFR-13: capture offline, sync later; the original time is sent as a claim
-    if (queue) { const q = JSON.parse(localStorage.getItem(QKEY) || '[]'); q.push({ path, method, body: { ...body, ...queue } }); localStorage.setItem(QKEY, JSON.stringify(q)); return { queued: true }; }
+    if (queue) { capture({ path, method, body: { ...body, ...queue } }); return { queued: true }; }
     throw new Error('You are offline. Check your connection and try again.');
   }
   if (res.status === 401 && typeof window !== 'undefined' && !location.pathname.startsWith('/login')) { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); return new Promise(() => {}); }
@@ -21,22 +21,7 @@ export async function api(path, { method = 'GET', body, query, queue } = {}) {
   return data;
 }
 export const x = (fn, args = {}, opt) => api('x/' + fn, { method: 'POST', body: args, ...opt });
-const queued = () => JSON.parse(localStorage.getItem(QKEY) || '[]');
-let flushing = false;
-/** Sends what was captured offline. An item leaves the queue only once the server took it or refused it for good; the refusals are returned so the user can be told. */
-export async function flushOffline() {
-  const out = { sent: 0, kept: 0, refused: [] }; if (flushing || !navigator.onLine) return out;
-  flushing = true;
-  try {
-    for (let n = queued().length; n > 0; n--) {
-      const it = queued()[out.kept];
-      try { await api(it.path, { method: it.method, body: it.body }); out.sent++; }
-      catch (e) { if (!e.status || e.status === 409 || e.status === 429 || e.status >= 500) { out.kept++; continue; } out.refused.push({ at: it.body?.at, error: e.message }); }
-      const q = queued(); q.splice(out.kept, 1); localStorage.setItem(QKEY, JSON.stringify(q)); // read again: something may have been captured meanwhile
-    }
-  } finally { flushing = false; }
-  return out;
-}
+export const flushOffline = () => flush(api);
 export async function upload(file, extra = {}, base = 'upload') {
   const fd = new FormData(); fd.append('file', file); for (const [k, v] of Object.entries(extra)) if (v != null) fd.append(k, v);
   const res = await fetch(`/api/${base}`, { method: 'POST', headers: { 'x-hrms': '1' }, body: fd }); const d = await res.json().catch(() => null);

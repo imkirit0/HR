@@ -83,7 +83,11 @@ async function run(req, { params }) {
         ...(a.mime === 'application/pdf' ? {} : { 'content-security-policy': 'sandbox' }) } }); // Chrome's PDF viewer does not open in a sandbox
     }
     const body = method === 'GET' ? {} : await req.json().catch(() => ({}));
-    return json(await db.withStore(() => handle(ctxOf(), method, path, query, body)));
+    return json(await db.withStore(() => {
+      const ctx = ctxOf(), by = req.headers.get('x-hrms-user'); // sent with offline captures: a tab left open must not send them as whoever signed in since
+      if (by && Number(by) !== ctx.user.id) E.fail('Someone else has signed in on this browser. Reload the page.', 409);
+      return handle(ctx, method, path, query, body);
+    }));
   } catch (e) {
     if (e.status) return json({ error: e.message, code: e.code }, e.status);
     const ref = `ERR-${Date.now().toString(36).toUpperCase()}`; console.error(`[hrms] ${ref}`, e);
