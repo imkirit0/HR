@@ -164,6 +164,16 @@ test('eSSL X990 (ADMS iclock) push: parsed, matched by serial and PIN, duplicate
   assert.throws(() => hr.iclockPush('SOMEONE-ELSES', log), /Unknown device serial/);
 }));
 
+test('a reader set to auto counts in, out, in, out whatever its labels say, and skips punches before its start date', () => S(() => {
+  const e = db.one('employee', x => x.device_user_id && !db.find('punch', p => p.employee === x.id && p.at.startsWith('2026-11-11')).length); const at = t => e.device_user_id + '\t2026-11-11 ' + t + '\t0\t1\n';
+  const dev = db.insert('device', { name: 'Auto', serial: 'AUTO1', point: 'auto', since: '2026-11-11', active: true });
+  assert.deepEqual(hr.iclockPush('AUTO1', at('09:00:00') + at('09:01:30') + at('13:00:00') + at('14:00:00') + at('18:00:00') + e.device_user_id + '\t2026-11-10 09:00:00\t0\t1\n'), { saved: 5, duplicates: 1, unmapped: 0 });
+  const row = () => rpc.employeeDay(as('Meera'), { employee: e.id, date: '2026-11-11' }).row;
+  assert.deepEqual(row().intervals, [{ in: '09:00', out: '13:00' }, { in: '14:00', out: '18:00' }]); assert.deepEqual(row().exceptions, []);
+  hr.iclockPush('AUTO1', at('19:00:00')); assert.match(rpc.employeeDay(as('Meera'), { employee: e.id, date: '2026-11-11' }).row.dangling.join(), /19:00/);
+  db.update('device', dev.id, { point: 'both' }); assert.equal(row().intervals.length, 0); // labels are trusted again
+}));
+
 test('an employee adds documents only to their own record', () => S(() => {
   assert.throws(() => E.create(as('Aisha'), 'document', { name: 'Aadhaar', employee: emp('Suresh').id }), /only create this for yourself/);
   assert.equal(E.create(as('Aisha'), 'document', { name: 'Aadhaar', employee: emp('Aisha').id }).employee, emp('Aisha').id);
