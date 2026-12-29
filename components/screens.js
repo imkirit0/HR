@@ -162,7 +162,7 @@ function DayDrawer({ employee, date, onClose, onChange }) {
       <p className="muted" style={{ margin: 0 }}>Premises time comes only from paired entry and exit events. It is not automatically payable working time.</p>
       <table className="list"><thead><tr><th>Time</th><th>Event</th><th>Source</th><th>Device</th></tr></thead><tbody>{data.punches.map(p => <tr key={p.id}><td className="num b">{p.time}</td><td><Chip tone={p.point === 'in' ? 'success' : ''}>{p.point === 'in' ? 'Entry' : p.point === 'out' ? 'Exit' : 'Punch'}</Chip></td><td>{title(p.source)}{p.offline_at && <span className="muted">, offline at {fdt(p.offline_at)}</span>}</td><td className="muted">{p.device}</td></tr>)}</tbody></table>
       {!data.punches.length && <p className="muted">No entry or exit events on this day.</p>}
-      <div><div className="sect">Pairing result</div>{data.row.intervals.map((i, k) => <div key={k} className="num">{i.in} to {i.out} ({hm(mins(i.out) - mins(i.in))})</div>)}{data.row.open && <div className="num">{data.row.open} to now (open entry)</div>}{data.row.exceptions.map(e => <div key={e} style={{ color: 'var(--danger-text)' }}>{e}</div>)}</div></div>}
+      <div><div className="sect">Pairing result</div>{data.row.intervals.map((i, k) => <div key={k} className="num">{i.in} to {i.out} ({hm(mins(i.out) - mins(i.in))})</div>)}{data.row.lunch > 0 && <div className="num">Lunch taken off: {hm(data.row.lunch)}</div>}{data.row.open && <div className="num">{data.row.open} to now (open entry)</div>}{data.row.exceptions.map(e => <div key={e} style={{ color: 'var(--danger-text)' }}>{e}</div>)}</div></div>}
   </Dialog>;
 }
 function DayView() {

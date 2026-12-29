@@ -170,8 +170,23 @@ test('a reader set to auto counts in, out, in, out whatever its labels say, and 
   assert.deepEqual(hr.iclockPush('AUTO1', at('09:00:00') + at('09:01:30') + at('13:00:00') + at('14:00:00') + at('18:00:00') + e.device_user_id + '\t2026-11-10 09:00:00\t0\t1\n'), { saved: 5, duplicates: 1, unmapped: 0 });
   const row = () => rpc.employeeDay(as('Meera'), { employee: e.id, date: '2026-11-11' }).row;
   assert.deepEqual(row().intervals, [{ in: '09:00', out: '13:00' }, { in: '14:00', out: '18:00' }]); assert.deepEqual(row().exceptions, []);
-  hr.iclockPush('AUTO1', at('19:00:00')); assert.match(rpc.employeeDay(as('Meera'), { employee: e.id, date: '2026-11-11' }).row.dangling.join(), /19:00/);
+  hr.iclockPush('AUTO1', at('19:00:00')); assert.deepEqual([row().intervals, row().exceptions], [[{ in: '09:00', out: '19:00' }], []]); // an odd count on a finished day: first in, last out
+  const three = ['09:00', '13:00', '14:00'].map(t => ({ at: '2026-11-11T' + t + ':00', source: 'biometric', device: dev.id }));
+  assert.deepEqual([hr.inOut(three).map(p => p.point), hr.inOut(three, true).map(p => p.point), hr.inOut(three.slice(0, 1), true)[0].point], [['in', 'out', 'in'], ['in', null, 'out'], 'in']); // still inside during the day, and one punch alone stays a missing exit
   db.update('device', dev.id, { point: 'both' }); assert.equal(row().intervals.length, 0); // labels are trusted again
+}));
+
+test('a short exit counts as inside and lunch comes off a full day once', () => S(() => {
+  const P = (...ts) => ts.map((t, i) => ({ at: '2026-11-12T' + t + ':00', point: i % 2 ? 'out' : 'in' })); const day = (...ts) => { const d = hr.pairDay(P(...ts), '2026-11-12'); return [d.intervals.length, d.minutes, d.lunch]; };
+  assert.deepEqual(day('09:00', '11:00', '11:10', '18:00'), [2, 530, 0]); // both settings start at 0
+  for (const [k, v] of [['short_exit', 15], ['lunch', 40]]) db.update('setting', db.one('setting', s => s.key === `attendance.${k}_minutes`).id, { value: v });
+  assert.deepEqual(day('09:00', '18:00'), [1, 500, 40]);
+  assert.deepEqual(day('09:00', '11:00', '11:15', '18:00'), [1, 500, 40]); // 15 minutes is still inside
+  assert.deepEqual(day('09:00', '11:00', '11:16', '18:00'), [2, 500, 24]); // 16 minutes out counts towards the 40
+  assert.deepEqual(day('09:00', '13:00', '14:00', '18:00'), [2, 480, 0]); // a longer lunch is not taken off twice
+  assert.deepEqual(day('09:00', '13:00'), [1, 240, 0]); // half day
+  const open = hr.pairDay(P('09:00', '11:00', '11:10'), '2026-11-12', '2026-11-12T12:00:00'); assert.deepEqual([open.open, open.minutes, open.lunch], ['09:00', 0, 0]);
+  for (const k of ['short_exit', 'lunch']) db.update('setting', db.one('setting', s => s.key === `attendance.${k}_minutes`).id, { value: 0 });
 }));
 
 test('an employee adds documents only to their own record', () => S(() => {
