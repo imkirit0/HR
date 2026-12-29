@@ -50,6 +50,7 @@ Demo accounts are listed on the sign-in page (set `NEXT_PUBLIC_DEMO_LOGINS=1`). 
 
 1. In the app, Super Admin: **Attendance > Devices > New**, enter the terminal's **serial number** exactly as shown on
    the device (Menu > System Info > Device Info), its location and whether it is an entry, exit or both-ways point.
+   Choose **auto** when staff do not press the in/out keys: punches then count as in, out, in, out. **Ignore punches before** skips older stored punches.
 2. For each employee, set **Biometric device user ID** (employee record > **HR Settings** tab) to the user ID they are enrolled under on the terminal.
 3. On the terminal: **Menu > Comm. > Cloud Server Setting** (called ADMS on some firmware): server address = the
    app's host name or IP, port = the app's port (3000 locally, 443 with HTTPS when hosted), enable domain name if using a host name.
