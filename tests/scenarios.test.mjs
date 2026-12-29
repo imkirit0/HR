@@ -185,6 +185,7 @@ test('a short exit counts as inside and lunch comes off a full day once', () => 
   assert.deepEqual(day('09:00', '11:00', '11:15', '18:00'), [1, 500, 40]); // 15 minutes is still inside
   assert.deepEqual(day('09:00', '11:00', '11:16', '18:00'), [2, 500, 24]); // 16 minutes out counts towards the 40
   assert.deepEqual(day('09:00', '13:00', '14:00', '18:00'), [2, 480, 0]); // a longer lunch is not taken off twice
+  assert.deepEqual(day('09:00', '11:00', '11:10', '15:00', '15:10', '18:00'), [2, 500, 30]); // only one short exit a day is free, the second counts towards lunch
   assert.deepEqual(day('09:00', '13:00'), [1, 240, 0]); // half day
   const open = hr.pairDay(P('09:00', '11:00', '11:10'), '2026-11-12', '2026-11-12T12:00:00'); assert.deepEqual([open.open, open.minutes, open.lunch], ['09:00', 0, 0]);
   for (const k of ['short_exit', 'lunch']) db.update('setting', db.one('setting', s => s.key === `attendance.${k}_minutes`).id, { value: 0 });
