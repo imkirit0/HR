@@ -104,7 +104,8 @@ These need a decision, a provider or hardware that the PRD lists as open (Sectio
 - **Payslip PDF**: payslips print to PDF from the browser; password-protected PDF generation is not built.
 - **Statutory maths**: PF, ESI, PT, TDS and gratuity follow the seeded settings, which are *proposed* values. Have the
   payroll and legal advisers validate them (and run the two parallel payroll runs the PRD requires) before real use.
-- **Offline**: check-ins and expense lines are queued in the browser. A check-in is recorded at the time it reaches the server;
+- **Offline**: check-ins and expense lines are queued in the browser under the user who captured them, and only that user's
+  sign-in sends them. A check-in is recorded at the time it reaches the server;
   the phone's own time is kept beside it and flagged for review when they differ by more than 5 minutes. Receipt
   photos need a connection, and there is no service worker, so the app must already be open.
 - **Kiosk**: a full-screen mode inside a signed-in session; device binding (a dedicated kiosk credential) is not built.
