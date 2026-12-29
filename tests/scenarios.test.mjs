@@ -172,6 +172,7 @@ test('a reader set to auto counts in, out, in, out whatever its labels say, and 
   assert.deepEqual(row().intervals, [{ in: '09:00', out: '13:00' }, { in: '14:00', out: '18:00' }]); assert.deepEqual(row().exceptions, []);
   hr.iclockPush('AUTO1', at('19:00:00')); assert.deepEqual([row().intervals, row().exceptions], [[{ in: '09:00', out: '19:00' }], []]); // an odd count on a finished day: first in, last out
   const three = ['09:00', '13:00', '14:00'].map(t => ({ at: '2026-11-11T' + t + ':00', source: 'biometric', device: dev.id }));
+  assert.deepEqual(hr.inOut(['09:00:00', '09:01:30', '09:03:00', '18:00:00'].map(t => ({ at: '2026-11-11T' + t, source: 'biometric', device: dev.id }))).map(p => p.flag || p.point), ['in', 'duplicate', 'duplicate', 'out']); // a burst is one punch however long it runs
   assert.deepEqual([hr.inOut(three).map(p => p.point), hr.inOut(three, true).map(p => p.point), hr.inOut(three.slice(0, 1), true)[0].point], [['in', 'out', 'in'], ['in', null, 'out'], 'in']); // still inside during the day, and one punch alone stays a missing exit
   db.update('device', dev.id, { point: 'both' }); assert.equal(row().intervals.length, 0); // labels are trusted again
 }));
