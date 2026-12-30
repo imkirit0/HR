@@ -97,7 +97,7 @@ test('C-11 a confidential case leaves no trace in audit, titles or files for oth
 test('C-12 internal notes and files on a record are for its handlers only', () => S(() => {
   const e = person(), id = e.id; E.post(as('Meera'), 'employee', id, 'note', 'PRIVATE NOTE'); E.post(as('Meera'), 'employee', id, 'track', 'Annual CTC: changed'); db.insert('attachment', { name: 'medical.pdf', model: 'employee', record: id, by: as('Meera').user.id, active: true });
   const t = who => E.thread(who, 'employee', id); const kinds = who => [...new Set(t(who).messages.map(m => m.kind))];
-  assert.ok(kinds(as('Priya')).includes('note')); assert.ok(!kinds(e.ctx()).includes('note')); assert.ok(kinds(e.ctx()).includes('track')); assert.deepEqual(kinds(as('Fathima')), []); assert.equal(t(as('Fathima')).files.length, 0); assert.equal(t(e.ctx()).files.length, 1);
+  assert.ok(kinds(as('Priya')).includes('note')); assert.ok(!kinds(e.ctx()).includes('note')); assert.ok(kinds(e.ctx()).includes('track')); assert.throws(() => t(as('Fathima')), /not found or not accessible/); // a colleague cannot open the record at all assert.equal(t(e.ctx()).files.length, 1);
 }));
 test('C-13 a traveller cannot set their own advance or change an approved trip', () => S(() => {
   const e = person(), t = E.create(e.ctx(), 'trip', { destination: 'Kochi', from: '2026-11-20', to: '2026-11-21', estimate: 100, advance: 9000 }); assert.equal(t.advance, undefined);

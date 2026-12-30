@@ -83,14 +83,15 @@ test('a scheduled transfer applies on its effective date and is written to chatt
 });
 test('access: least privilege, masking, segregation of duties', () => S(async () => {
   const rahul = as('Rahul'), neha = as('Meera'), anjali = as('Anjali'), priya = as('Priya');
-  const mine = E.read(rahul, 'employee', emp('Rahul').id); const other = E.read(rahul, 'employee', emp('Aisha').id);
+  const mine = E.read(rahul, 'employee', emp('Rahul').id); assert.throws(() => E.read(rahul, 'employee', emp('Aisha').id), /not found or not accessible/); assert.equal(E.list(rahul, 'employee').rows.some(r => r.id === emp('Aisha').id), false); // staff see only their own record
+  const other = E.read(priya, 'employee', emp('Aisha').id); // her manager sees work details, nothing private
   assert.match(mine.bank_account, /^•••• \d{4}$/); assert.equal(other.bank_account, undefined); assert.equal(other.ctc, undefined); assert.equal(other.dob, undefined); assert.ok(other.work_email);
   assert.ok(E.list(rahul, 'payslip').rows.every(p => p.employee === emp('Rahul').id && p.published));
   assert.equal(E.list(rahul, 'leave').rows.some(l => l.employee !== emp('Rahul').id && !rahul.team.has(l.employee)), false);
   assert.equal(E.list(anjali, 'employee').rows.filter(r => r.id !== emp('Anjali').id).some(r => r.ctc !== undefined || r.dob !== undefined), false);
   assert.equal(E.list(anjali, 'payslip').rows.some(p => p.employee !== emp('Anjali').id), false);
   assert.throws(() => E.write(neha, 'employee', emp('Meera').id, { tax_regime: 'old' }), /own pay details/); // HR edits the rest of their own record
-  assert.throws(() => E.write(rahul, 'employee', emp('Aisha').id, { job_title: 'x' }), /not allowed/);
+  assert.throws(() => E.write(rahul, 'employee', emp('Aisha').id, { job_title: 'x' }), /not found/i);
   const own = E.create(priya, 'leave', { type: type('SL').id, from: '2026-12-10', to: '2026-12-10' }); E.act(priya, 'leave', own.id, 'submit');
   const ap = db.one('approval', a => a.record === own.id); assert.equal(E.myStep(priya, ap), -1); assert.throws(() => E.decide(priya, ap.id, 'approve'), /own request|not waiting/);
   assert.throws(() => E.decide(neha, ap.id, 'override', 'x'), /Super Admin/);
@@ -202,8 +203,8 @@ test('everyone can set their own photo, HR anyone\'s, nobody else\'s', () => S((
   const mine = file('Rahul');
   assert.equal(rpc.setPhoto(as('Rahul'), { file: mine }).photo, mine);
   assert.equal(db.get('employee', rahul.id).photo, mine);
-  assert.ok(E.canOpenFile(as('Fathima'), db.get('attachment', mine)), 'colleagues can see the photo');
-  assert.throws(() => rpc.setPhoto(as('Rahul'), { employee: other.id, file: file('Rahul') }), /only your own photo/);
+  assert.equal(!!E.canOpenFile(as('Fathima'), db.get('attachment', mine)), false, 'a colleague cannot open it'); assert.ok(E.canOpenFile(as('Meera'), db.get('attachment', mine)), 'HR can');
+  assert.throws(() => rpc.setPhoto(as('Rahul'), { employee: other.id, file: file('Rahul') }), /only your own photo|Not found/);
   assert.throws(() => rpc.setPhoto(as('Rahul'), { file: file('Fathima') }), /Upload the photo again/, 'not a file someone else uploaded');
   assert.throws(() => rpc.setPhoto(as('Rahul'), { file: file('Rahul', { mime: 'image/svg+xml' }) }), /JPG, PNG or WebP/);
   assert.throws(() => rpc.setPhoto(as('Rahul'), { file: file('Rahul', { size: 3e6 }) }), /2 MB/);
@@ -229,3 +230,11 @@ test('apps that are not rolled out are hidden from every menu, Super Admin inclu
   assert.deepEqual(keys, ['employees', 'timeoff', 'attendance', 'payroll', 'approvals', 'dashboards', 'settings']);
   assert.ok(OFF.every(k => APPS.some(a => a.key === k)), 'every hidden key names a real app');
 });
+
+test('HR adds and takes off leave days for a person from their profile, but not for themselves', () => S(() => {
+  const a = emp('Aisha').id, t = rpc.leaveOf(as('Meera'), { employee: a }).rows[0], add = days => E.create(as('Meera'), 'leave_alloc', { employee: a, type: t.type, days, year: 2026, kind: 'adjust', note: 'test' });
+  add(3); assert.equal(rpc.leaveOf(as('Meera'), { employee: a }).rows[0].remaining, t.remaining + 3);
+  add(-1); assert.equal(rpc.leaveOf(as('Meera'), { employee: a }).rows[0].remaining, t.remaining + 2);
+  assert.equal(rpc.leaveOf(as('Meera'), { employee: a }).can, true); assert.equal(rpc.leaveOf(as('Meera'), { employee: emp('Meera').id }).can, false);
+  assert.equal(rpc.leaveOf(as('Aisha'), { employee: a }).can, false); assert.throws(() => rpc.leaveOf(as('Aisha'), { employee: emp('Meera').id }), /Not found/);
+}));

@@ -59,7 +59,7 @@ const TABS = [
   ['Work Information', [['Where they work', ['entity', 'location', 'work_address', 'cost_centre', 'timezone']], ['Employment', ['job_title', 'employee_type', 'work_arrangement', 'shift', 'tags', 'secondary_roles']], ['Dates', ['joining', 'confirmation', 'probation_end', 'notice_days', 'lwd']], ['Approvers', ['leave_approver', 'expense_approver']]]],
   ['Private Information', [['Contact', ['personal_email', 'personal_phone', 'private_address', 'permanent_address']], ['Emergency contact', ['emergency_contact', 'emergency_phone']], ['Personal', ['dob', 'gender', 'marital', 'father_name', 'blood_group', 'disability', 'nationality', 'dependants', 'birthday_optin']], ['Identity numbers', ['passport', 'pan', 'aadhaar_ref', 'uan', 'esic_no']], ['Bank', ['bank_name', 'bank_account', 'ifsc']]], true],
   ['Payroll', [['', ['pay_group', 'structure', 'ctc', 'tax_regime', 'pf_applicable', 'esi_applicable']]], true], ['Skills', null],
-  ['HR Settings', [['Sign-in and devices', ['user', 'kiosk_pin', 'badge_id', 'device_user_id']], ['Leaving and records', ['rehire_eligible', 'retention_category', 'departure_reason']]]], ['Documents', null], ['Reporting Line', null],
+  ['HR Settings', [['Sign-in and devices', ['user', 'kiosk_pin', 'badge_id', 'device_user_id']], ['Leaving and records', ['rehire_eligible', 'retention_category', 'departure_reason']]]], ['Leave', null], ['Documents', null], ['Reporting Line', null],
 ];
 const LEVEL = { Beginner: 25, Intermediate: 55, Advanced: 75, Expert: 92, Fluent: 85, Native: 100 };
 export function EmployeeTabs({ m, rec, draft, set, canWrite, tab, setTab, toast, refresh }) {
@@ -79,6 +79,7 @@ export function EmployeeTabs({ m, rec, draft, set, canWrite, tab, setTab, toast,
         <div><div className="sect">Skills</div>{skills.length ? skills.map((s, i) => <div key={i} style={{ marginBottom: 12 }}><div className="row"><span className="grow b">{s.skill}</span><span className="muted" style={{ fontSize: 12.5 }}>{s.level}</span></div><div className="meter" style={{ marginTop: 4 }}><i style={{ width: `${LEVEL[s.level] || 50}%` }} /></div></div>) : <p className="muted">No skills recorded.</p>}</div></div>}
       {groups && <>{groups.filter(g => g[1].some(shows)).map(([h, fs]) => <section key={h} className="fgroup">{h && <div className="sect">{h}</div>}<div className="fgrid" style={{ padding: 0 }}>{fs.map(n => <Field key={n} m={m} name={n} {...{ rec, draft, set, canWrite }} />)}</div></section>)}{lock && <p className="muted" style={{ marginBottom: 0 }}><Icon name="lock" size={13} /> Restricted. Masked values show the last four digits; every reveal is logged.</p>}</>}
       {name === 'Skills' && <Lines value={skills} readOnly={!canSkill} onChange={v => set('skills', v)} add="Add skill" cols={[{ name: 'type', label: 'Type', type: 'sel', options: ['technical', 'teaching', 'language', 'soft'] }, { name: 'skill', label: 'Skill', w: 200 }, { name: 'level', label: 'Level', type: 'sel', options: ['Beginner', 'Intermediate', 'Advanced', 'Expert', 'Fluent', 'Native'] }, { name: 'assessed', label: 'Last assessed', type: 'date' }]} />}
+      {name === 'Leave' && <EmployeeLeave id={rec.id} toast={toast} />}
       {name === 'Documents' && <EmployeeDocs id={rec.id} canVerify={isHR(me) && rec.id !== me.employee} canAdd={isHR(me) || rec.id === me.employee} />}
       {name === 'Reporting Line' && <div className="stack" style={{ alignItems: 'flex-start' }}>
         {rec.manager && <Link href={`/r/employee/${rec.manager}`} className="card pad row"><Avatar name={rec._n.manager} size={36} /><span><b>{rec._n.manager}</b><br /><span className="muted">Manager</span></span></Link>}
@@ -86,6 +87,24 @@ export function EmployeeTabs({ m, rec, draft, set, canWrite, tab, setTab, toast,
         <div className="row wrap" style={{ marginLeft: 56 }}>{(rec._reports || []).map(r => <Link key={r.id} href={`/r/employee/${r.id}`} className="card pad row"><Avatar name={r.name} size={32} /><span><b>{r.name}</b><br /><span className="muted">{r.job_title}</span></span></Link>)}{!(rec._reports || []).length && <span className="muted">No direct reports</span>}</div>
         <Link href={`/a/employees/org?focus=${rec.id}`}>Open the full org chart</Link></div>}
     </div></>;
+}
+/** Leave on the profile: every type's balance, and for HR and the Super Admin a way to add or take off days. */
+function EmployeeLeave({ id, toast }) {
+  const { data, reload } = useLoad(() => x('leaveOf', { employee: id }), [id]); const [edit, setEdit] = useState(null); const [busy, setBusy] = useState(false);
+  if (!data) return <p className="muted">Loading…</p>;
+  const save = async () => {
+    const days = Number(edit.days); if (!days) return toast('Enter the number of days, for example 2 or -1', { error: true });
+    setBusy(true); try { await api('r/leave_alloc', { method: 'POST', body: { employee: id, type: edit.type, days, year: data.year, kind: 'adjust', note: edit.note || (days > 0 ? 'Added by HR' : 'Taken off by HR') } }); toast(days > 0 ? `${days} day${days === 1 ? '' : 's'} added` : `${-days} day${days === -1 ? '' : 's'} taken off`); setEdit(null); reload(); } catch (e) { toast(e.message, { error: true }); } setBusy(false);
+  };
+  return <div className="stack gap16">
+    <div className="table-wrap"><table className="list"><thead><tr><th>Leave type, {data.year}</th><th className="num">Given</th><th className="num">Taken</th><th className="num">Waiting approval</th><th className="num">Left</th>{data.can && <th />}</tr></thead>
+      <tbody>{data.rows.map(r => <tr key={r.type}><td className="b">{r.name}{r.accrual ? <span className="muted" style={{ fontWeight: 400 }}> · {r.accrual} a month</span> : null}</td><td className="num">{r.unlimited ? 'No limit' : r.entitlement}</td><td className="num">{r.taken}</td><td className="num">{r.pending}</td><td className="num b">{r.unlimited ? 'No limit' : r.remaining}</td>
+        {data.can && <td style={{ textAlign: 'right' }}>{!r.unlimited && <button type="button" className="btn sm" onClick={() => setEdit({ type: r.type, name: r.name, days: '', note: '' })}>Add or take off</button>}</td>}</tr>)}</tbody></table></div>
+    {data.leaves.length > 0 && <div><div className="sect">Recent requests</div>{data.leaves.map(l => <Link key={l.id} href={`/r/leave/${l.id}`} className="row" style={{ padding: '6px 0' }}><span className="grow">{l.name}, {fdate(l.from)}{l.to !== l.from ? ` to ${fdate(l.to)}` : ''} ({l.days} day{l.days === 1 ? '' : 's'})</span><Chip>{title(l.state)}</Chip></Link>)}</div>}
+    {edit && <Dialog title={`${edit.name}: add or take off days`} onClose={() => setEdit(null)} footer={<button className="btn primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>}>
+      <div className="stack"><div><label className="lbl" htmlFor="la-days">Days (use a minus sign to take days off, for example -1)</label><input id="la-days" className="input" type="number" step="0.5" value={edit.days} onChange={e => setEdit({ ...edit, days: e.target.value })} autoFocus /></div>
+        <div><label className="lbl" htmlFor="la-note">Reason</label><input id="la-note" className="input" value={edit.note} onChange={e => setEdit({ ...edit, note: e.target.value })} /></div></div></Dialog>}
+  </div>;
 }
 function EmployeeDocs({ id, canVerify, canAdd }) {
   const { toast } = useApp(); const { data, reload } = useLoad(() => api('r/document', { query: { domain: [['employee', '=', id]] } }), [id]); const [n, setN] = useState(null);

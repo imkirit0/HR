@@ -31,8 +31,8 @@ test('1 a file field takes only a file its user can open', () => S(() => {
   assert.equal(E.canOpenFile(rahul, db.get('attachment', hrFile.id)), false);
 }));
 test('2 files go on a record only from its owner and those who handle it', () => S(() => {
-  const neha = emp('Neha'), rahul = as('Rahul'); assert.ok(E.read(rahul, 'employee', neha.id)); // the directory is readable
-  assert.throws(() => E.mayAttach(rahul, 'employee', neha.id), /cannot add files/); assert.equal(E.thread(rahul, 'employee', neha.id).attach, false);
+  const neha = emp('Neha'), rahul = as('Rahul'); assert.throws(() => E.read(rahul, 'employee', neha.id), /not found or not accessible/); // staff see only their own record
+  assert.throws(() => E.mayAttach(rahul, 'employee', neha.id), /not found/i); assert.throws(() => E.thread(rahul, 'employee', neha.id), /not found/i);
   assert.throws(() => E.mayAttach(rahul, 'nonsense', 1), /not found/); assert.throws(() => E.mayAttach(rahul, 'employee', null), /not found/);
   E.mayAttach(as('Meera'), 'employee', neha.id); E.mayAttach(rahul, 'employee', rahul.emp);
 }));

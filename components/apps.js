@@ -11,7 +11,7 @@ export const APPS = [
       filters: [F('team', 'My team', [['manager', '=', '$me']]), F('probation', 'On probation', [['state', '=', 'probation']]), F('notice', 'In notice', [['state', '=', 'notice']]), F('pre', 'Pre-joining', [['state', '=', 'pre_joining']]), F('joined', 'Joined this month', [['joining', '>=', '$month']]), F('separated', 'Separated', [['state', '=', 'separated']])],
       base: [['state', 'not in', ['separated', 'withdrawn']]], baseUnless: ['separated'] },
     { key: 'departments', label: 'Departments', screen: 'departments' },
-    { key: 'org', label: 'Org Chart', screen: 'orgchart' },
+    { key: 'org', label: 'Org Chart', screen: 'orgchart', roles: [...HR, 'dm', 'mg'] },
     { key: 'separations', label: 'Separations', model: 'separation', roles: [...HR, 'pf', 'dm'], cols: ['employee', 'reason', 'resigned_on', 'lwd', 'ff_due', 'ff_amount'], filters: [F('open', 'In progress', [['state', 'not in', ['ff_paid', 'withdrawn']]])], defaults: { f: 'open' } },
     { key: 'resign', label: 'My Resignation', model: 'separation', base: mine, cols: ['reason', 'resigned_on', 'lwd'] },
     { key: 'reporting', label: 'Reporting', group: 'Reports', model: 'employee', views: ['pivot', 'graph'], roles: [...HR, 'mg'], groups: ['department', 'location', 'employee_type', 'manager'], defaults: { g: 'department' } },
