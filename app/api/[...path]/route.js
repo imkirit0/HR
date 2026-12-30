@@ -55,8 +55,8 @@ async function run(req, { params }) {
     const jar = await cookies(); const seen = Math.max(Number(jar.get('hrms_seen')?.value) || 0, ...(signIns.length ? signIns : [Date.parse(authUser.last_sign_in_at) || 0]));
     if (Date.now() - seen > IDLE_MS) { await supa.auth.signOut({ scope: 'local' }); jar.delete('hrms_seen'); return json({ error: 'You were signed out after 30 minutes without activity' }, 401); }
     jar.set('hrms_seen', String(Date.now()), { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 400 * 864e2, secure: process.env.NODE_ENV === 'production' });
-    // Demo sign-ins have a public password, so a second factor would protect nothing there; the flag is never set in production.
-    const mfaOk = process.env.NEXT_PUBLIC_DEMO_LOGINS === '1' || aal?.currentLevel === 'aal2';
+    // Two-step sign-in is off until HRMS_TWO_STEP=1. Demo sign-ins have a public password, so a second factor would protect nothing there.
+    const mfaOk = process.env.HRMS_TWO_STEP !== '1' || process.env.NEXT_PUBLIC_DEMO_LOGINS === '1' || aal?.currentLevel === 'aal2';
 
     const ctxOf = () => {
       let u = db.one('user', x => x.auth_id === authUser.id);
