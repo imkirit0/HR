@@ -2,7 +2,7 @@
 // Model-specific parts of the record page: the employee form (PRD 7.6) and the panels other records need.
 import { useState } from 'react';
 import Link from 'next/link';
-import { api, x, useLoad, useApp, Icon, Avatar, Chip, Tag, Dialog, Input, Select, DatePicker, FileInput, fdate, fdt, inr, title, today, addDays } from './core';
+import { api, x, upload, useLoad, useApp, Icon, Avatar, Chip, Tag, Dialog, Input, Select, DatePicker, FileInput, fdate, fdt, inr, title, today, addDays } from './core';
 import { menuFor } from './apps';
 import { Lines, Field, Row } from './form';
 
@@ -16,31 +16,56 @@ function SmartButtons({ id }) {
   return <div className="smart">{data.map(s => { const t = s.model && menuFor(apps, s.model); const href = s.link || (t?.app ? `/a/${t.app.key}/${t.menu.key}?v=list&cf=${encodeURIComponent(JSON.stringify(s.domain))}` : '#');
     return <Link key={s.key} href={href} className={s.warn ? 'warn' : ''}><Icon name={s.icon} size={20} style={{ color: 'var(--navy)' }} /><span><b className="num">{s.value}</b><small>{s.label}</small></span></Link>; })}</div>;
 }
+/** Profile photo with its upload button. The picture is cropped square and shrunk in the browser, so a phone photo becomes a small JPEG. */
+function Photo({ rec, can, refresh, toast }) {
+  const [busy, setBusy] = useState(false);
+  const save = async file => { setBusy(true); try { await x('setPhoto', { employee: rec.id, file }); toast(file ? 'Photo updated' : 'Photo removed'); refresh(); } catch (e) { toast(e.message, { error: true }); } setBusy(false); };
+  const pick = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return; setBusy(true);
+    try {
+      const img = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => { throw new Error('This browser cannot read that picture. Use a JPG or PNG.'); });
+      const side = Math.min(img.width, img.height), c = Object.assign(document.createElement('canvas'), { width: 512, height: 512 });
+      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 512, 512);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.86));
+      await save((await upload(new File([blob], 'photo.jpg', { type: 'image/jpeg' }))).id);
+    } catch (ex) { toast(ex.message, { error: true }); setBusy(false); }
+  };
+  return <div className="photo" aria-busy={busy}><Avatar name={rec.name} photo={rec.photo} size={112} square />
+    {can && <label className="photo-btn" title={rec.photo ? 'Change photo' : 'Add photo'}><Icon name="camera" size={16} /><span className="sr">{rec.photo ? 'Change photo' : 'Add photo'}</span><input type="file" accept="image/*" className="sr" disabled={busy} onChange={pick} /></label>}
+    {can && rec.photo && <button type="button" className="photo-x" aria-label="Remove photo" title="Remove photo" disabled={busy} onClick={() => save(null)}><Icon name="x" size={13} /></button>}</div>;
+}
 export function EmployeeHeader({ m, rec, draft, set, canWrite, refresh, toast }) {
   const { me } = useApp(); const p = rec._presence || {}; const F = n => <Field key={n} m={m} name={n} {...{ rec, draft, set, canWrite }} />;
   const request = async () => { try { await x('schedule', { model: 'employee', record: rec.id, type: 'upload', summary: `Complete your profile: ${rec._complete.missing.join(', ')}`, assignee: rec.user, due: addDays(today(), 7) }); toast('Request sent to the employee'); refresh(); } catch (e) { toast(e.message, { error: true }); } };
+  const facts = [['user', rec.employee_code, 'Employee ID'], ['org', rec._n?.department, 'Department'], ['pin', rec._n?.location, 'Location']].filter(f => f[1]);
   return <>
     <SmartButtons id={rec.id} />
     {(rec._upcoming || []).map(c => <div key={c.id} className="banner info" style={{ margin: '12px 24px 0' }}><Icon name="calendar" /><div className="grow"><b>Upcoming change on {fdate(c.effective)}:</b> {c.summary}</div><Link href={`/r/change/${c.id}`}>View</Link></div>)}
-    <div className="titleblock"><div className="grow">
-      <div className="row wrap"><h1>{rec.name}</h1><span className={`dot ${p.status}`} aria-hidden="true" /><Chip tone={{ present: 'success', away: 'warning', leave: 'info' }[p.status]}>{p.text}</Chip></div>
-      <div className="muted" style={{ fontSize: 17, margin: '4px 0 8px' }}>{rec.job_title}</div>
-      <div className="row wrap gap4">{(rec.tags || []).map(t => <Tag key={t}>{t}</Tag>)}</div></div>
-      <Avatar name={rec.name} photo={rec.photo} size={132} square /></div>
-    <div className="fgrid"><Row label="Employee ID"><span className="num">{rec.employee_code}</span></Row>{['department', 'work_email', 'job', 'work_mobile', 'manager', 'grade', 'coach'].map(F)}</div>
-    {rec._complete && rec._complete.pct < 100 && <div className="banner warning" style={{ margin: '0 24px 12px' }}><div className="grow"><b>Profile {rec._complete.pct}% complete.</b> Missing: {rec._complete.missing.join(', ')}</div>{isHR(me) && rec.user && rec.id !== me.employee && <button className="btn sm" onClick={request}>Request from employee</button>}</div>}
+    <div className="titleblock emp"><Photo rec={rec} can={canWrite || rec.id === me.employee} refresh={refresh} toast={toast} />
+      <div className="grow" style={{ minWidth: 0 }}>
+        <div className="row wrap"><h1>{rec.name}</h1><span className={`dot ${p.status}`} aria-hidden="true" /><Chip tone={{ present: 'success', away: 'warning', leave: 'info' }[p.status]}>{p.text}</Chip></div>
+        <div className="muted" style={{ fontSize: 17, margin: '4px 0 10px' }}>{rec.job_title}</div>
+        <div className="facts">{facts.map(([ico, v, l]) => <span key={l} title={l}><Icon name={ico} size={14} /><span className="sr">{l}: </span><span className="num">{v}</span></span>)}{(rec.tags || []).map(t => <Tag key={t}>{t}</Tag>)}</div></div></div>
+    {rec._complete && rec._complete.pct < 100 && <div className="complete"><div className="row"><b className="nowrap">Profile {rec._complete.pct}% complete</b><div className="meter grow"><i style={{ width: `${rec._complete.pct}%`, background: 'var(--warning)' }} /></div>{isHR(me) && rec.user && rec.id !== me.employee && <button className="btn sm" onClick={request}>Request from employee</button>}</div>
+      <div className="row wrap gap4"><span className="muted">Still missing:</span>{rec._complete.missing.map(x => <Chip key={x} tone="warning">{x}</Chip>)}</div></div>}
+    <div className="sect" style={{ margin: '4px 24px 0' }}>Work details</div>
+    <div className="fgrid">{['work_email', 'work_mobile', 'department', 'job', 'manager', 'coach', 'grade'].map(F)}</div>
     {(rec._plans || []).map(pl => <div key={pl.name} className="row" style={{ margin: '0 24px 12px' }}><b style={{ width: 130 }}>{pl.name} plan</b><div className="meter grow"><i style={{ width: `${(pl.done / pl.total) * 100}%`, background: 'var(--success)' }} /></div><span className="muted num">{pl.done} / {pl.total} tasks</span></div>)}
   </>;
 }
+// [tab, groups of [heading, fields] or null for a custom panel, restricted]
 const TABS = [
-  ['Resume', null], ['Work Information', ['entity', 'location', 'work_address', 'cost_centre', 'employee_type', 'work_arrangement', 'shift', 'leave_approver', 'expense_approver', 'timezone', 'joining', 'confirmation', 'probation_end', 'notice_days', 'lwd', 'secondary_roles', 'tags', 'job_title']],
-  ['Private Information', ['private_address', 'permanent_address', 'personal_email', 'personal_phone', 'emergency_contact', 'emergency_phone', 'dob', 'gender', 'marital', 'father_name', 'blood_group', 'disability', 'nationality', 'dependants', 'passport', 'pan', 'aadhaar_ref', 'uan', 'esic_no', 'bank_name', 'bank_account', 'ifsc', 'birthday_optin'], true],
-  ['Payroll', ['pay_group', 'structure', 'ctc', 'tax_regime', 'pf_applicable', 'esi_applicable'], true], ['Skills', null], ['HR Settings', ['user', 'kiosk_pin', 'badge_id', 'device_user_id', 'rehire_eligible', 'retention_category', 'departure_reason']], ['Documents', null], ['Reporting Line', null],
+  ['Resume', null],
+  ['Work Information', [['Where they work', ['entity', 'location', 'work_address', 'cost_centre', 'timezone']], ['Employment', ['job_title', 'employee_type', 'work_arrangement', 'shift', 'tags', 'secondary_roles']], ['Dates', ['joining', 'confirmation', 'probation_end', 'notice_days', 'lwd']], ['Approvers', ['leave_approver', 'expense_approver']]]],
+  ['Private Information', [['Contact', ['personal_email', 'personal_phone', 'private_address', 'permanent_address']], ['Emergency contact', ['emergency_contact', 'emergency_phone']], ['Personal', ['dob', 'gender', 'marital', 'father_name', 'blood_group', 'disability', 'nationality', 'dependants', 'birthday_optin']], ['Identity numbers', ['passport', 'pan', 'aadhaar_ref', 'uan', 'esic_no']], ['Bank', ['bank_name', 'bank_account', 'ifsc']]], true],
+  ['Payroll', [['', ['pay_group', 'structure', 'ctc', 'tax_regime', 'pf_applicable', 'esi_applicable']]], true], ['Skills', null],
+  ['HR Settings', [['Sign-in and devices', ['user', 'kiosk_pin', 'badge_id', 'device_user_id']], ['Leaving and records', ['rehire_eligible', 'retention_category', 'departure_reason']]]], ['Documents', null], ['Reporting Line', null],
 ];
 const LEVEL = { Beginner: 25, Intermediate: 55, Advanced: 75, Expert: 92, Fluent: 85, Native: 100 };
 export function EmployeeTabs({ m, rec, draft, set, canWrite, tab, setTab, toast, refresh }) {
-  const { me } = useApp(); const hidden = rec._hidden || []; const tabs = TABS.filter(([, fs]) => !fs || fs.some(f => !hidden.includes(f)));
-  const [name, fs, lock] = tabs[Math.min(tab, tabs.length - 1)]; const resume = draft.resume ?? rec.resume ?? []; const skills = draft.skills ?? rec.skills ?? [];
+  const { me } = useApp(); const hidden = rec._hidden || []; const tabs = TABS.filter(([, gs]) => !gs || gs.some(g => g[1].some(f => !hidden.includes(f))));
+  const [name, groups, lock] = tabs[Math.min(tab, tabs.length - 1)];
+  const shows = n => m.fields[n] && !hidden.includes(n) && !(rec.id && !(n in rec) && m.fields[n].group && !canWrite); // the same test Field uses, so a heading never stands over nothing const resume = draft.resume ?? rec.resume ?? []; const skills = draft.skills ?? rec.skills ?? [];
   const canSkill = canWrite || rec.id === me.employee; const [editResume, setEditResume] = useState(false);
   return <>
     <div className="tabs" role="tablist">{tabs.map(([t, , lk], i) => <button key={t} role="tab" aria-selected={i === tab} className={i === tab ? 'on' : ''} onClick={() => setTab(i)}>{t}{lk && <Icon name="lock" size={14} style={{ color: 'var(--warning)' }} />}</button>)}</div>
@@ -51,7 +76,7 @@ export function EmployeeTabs({ m, rec, draft, set, canWrite, tab, setTab, toast,
             : resume.length ? resume.map((r, i) => <div key={i} className="row" style={{ alignItems: 'flex-start', marginBottom: 14 }}><span style={{ width: 10, height: 10, borderRadius: 5, background: 'var(--navy)', marginTop: 6, flex: 'none' }} /><div><b>{r.title}</b><div className="muted" style={{ fontSize: 13 }}>{[r.org, r.from && `${r.from} to ${r.to}`].filter(Boolean).join(', ')}</div></div></div>) : <p className="muted">Nothing added yet.</p>}
           {canWrite && !editResume && <button className="btn sm" onClick={() => setEditResume(true)}><Icon name="plus" size={14} />Add line</button>}</div>
         <div><div className="sect">Skills</div>{skills.length ? skills.map((s, i) => <div key={i} style={{ marginBottom: 12 }}><div className="row"><span className="grow b">{s.skill}</span><span className="muted" style={{ fontSize: 12.5 }}>{s.level}</span></div><div className="meter" style={{ marginTop: 4 }}><i style={{ width: `${LEVEL[s.level] || 50}%` }} /></div></div>) : <p className="muted">No skills recorded.</p>}</div></div>}
-      {fs && <><div className="fgrid" style={{ padding: 0 }}>{fs.map(n => <Field key={n} m={m} name={n} {...{ rec, draft, set, canWrite }} />)}</div>{lock && <p className="muted" style={{ marginBottom: 0 }}><Icon name="lock" size={13} /> Restricted. Masked values show the last four digits; every reveal is logged.</p>}</>}
+      {groups && <>{groups.filter(g => g[1].some(shows)).map(([h, fs]) => <section key={h} className="fgroup">{h && <div className="sect">{h}</div>}<div className="fgrid" style={{ padding: 0 }}>{fs.map(n => <Field key={n} m={m} name={n} {...{ rec, draft, set, canWrite }} />)}</div></section>)}{lock && <p className="muted" style={{ marginBottom: 0 }}><Icon name="lock" size={13} /> Restricted. Masked values show the last four digits; every reveal is logged.</p>}</>}
       {name === 'Skills' && <Lines value={skills} readOnly={!canSkill} onChange={v => set('skills', v)} add="Add skill" cols={[{ name: 'type', label: 'Type', type: 'sel', options: ['technical', 'teaching', 'language', 'soft'] }, { name: 'skill', label: 'Skill', w: 200 }, { name: 'level', label: 'Level', type: 'sel', options: ['Beginner', 'Intermediate', 'Advanced', 'Expert', 'Fluent', 'Native'] }, { name: 'assessed', label: 'Last assessed', type: 'date' }]} />}
       {name === 'Documents' && <EmployeeDocs id={rec.id} canVerify={isHR(me) && rec.id !== me.employee} canAdd={isHR(me) || rec.id === me.employee} />}
       {name === 'Reporting Line' && <div className="stack" style={{ alignItems: 'flex-start' }}>

@@ -74,12 +74,15 @@ async function run(req, { params }) {
       const a = await db.withStore(() => {
         const ctx = ctxOf(); const f = db.get('attachment', path[1]); if (!f) E.fail('File not found', 404);
         if (!E.canOpenFile(ctx, f)) E.fail('File not found', 404);
-        db.audit(ctx.user, 'download', f.model, f.record, E.isConfidential(f.model) ? 'A file of a confidential case' : f.name); return f;
+        // a profile photo is shown on every list: no audit row per face, and the browser may keep it (a new photo is a new file number)
+        const photo = f.model === 'employee' && db.get('employee', f.record)?.photo === f.id;
+        if (!photo) db.audit(ctx.user, 'download', f.model, f.record, E.isConfidential(f.model) ? 'A file of a confidential case' : f.name);
+        return { ...f, photo };
       });
       const { data, error } = await db.admin().storage.from(BUCKET).download(a.path);
       if (error) throw new Error(error.message);
       const inline = INLINE.test(a.mime || '');
-      return new Response(data, { headers: { 'content-type': a.mime || 'application/octet-stream', 'content-disposition': `${inline ? 'inline' : 'attachment'}; filename="${encodeURIComponent(a.name)}"`, 'cache-control': 'private, no-store',
+      return new Response(data, { headers: { 'content-type': a.mime || 'application/octet-stream', 'content-disposition': `${inline ? 'inline' : 'attachment'}; filename="${encodeURIComponent(a.name)}"`, 'cache-control': a.photo ? 'private, max-age=86400' : 'private, no-store',
         ...(a.mime === 'application/pdf' ? {} : { 'content-security-policy': 'sandbox' }) } }); // Chrome's PDF viewer does not open in a sandbox
     }
     const body = method === 'GET' ? {} : await req.json().catch(() => ({}));

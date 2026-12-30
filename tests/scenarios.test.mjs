@@ -195,3 +195,19 @@ test('an employee adds documents only to their own record', () => S(() => {
   assert.throws(() => E.create(as('Aisha'), 'document', { name: 'Aadhaar', employee: emp('Suresh').id }), /only create this for yourself/);
   assert.equal(E.create(as('Aisha'), 'document', { name: 'Aadhaar', employee: emp('Aisha').id }).employee, emp('Aisha').id);
 }));
+
+test('everyone can set their own photo, HR anyone\'s, nobody else\'s', () => S(() => {
+  const rahul = emp('Rahul'), other = db.one('employee', e => e.id !== rahul.id && e.name.startsWith('Fathima'));
+  const file = (who, o = {}) => db.insert('attachment', { name: 'me.jpg', path: 'x', mime: 'image/jpeg', size: 50000, by: as(who).user.id, active: true, ...o }).id;
+  const mine = file('Rahul');
+  assert.equal(rpc.setPhoto(as('Rahul'), { file: mine }).photo, mine);
+  assert.equal(db.get('employee', rahul.id).photo, mine);
+  assert.ok(E.canOpenFile(as('Fathima'), db.get('attachment', mine)), 'colleagues can see the photo');
+  assert.throws(() => rpc.setPhoto(as('Rahul'), { employee: other.id, file: file('Rahul') }), /only your own photo/);
+  assert.throws(() => rpc.setPhoto(as('Rahul'), { file: file('Fathima') }), /Upload the photo again/, 'not a file someone else uploaded');
+  assert.throws(() => rpc.setPhoto(as('Rahul'), { file: file('Rahul', { mime: 'image/svg+xml' }) }), /JPG, PNG or WebP/);
+  assert.throws(() => rpc.setPhoto(as('Rahul'), { file: file('Rahul', { size: 3e6 }) }), /2 MB/);
+  const hrs = file('Meera'); assert.equal(rpc.setPhoto(as('Meera'), { employee: other.id, file: hrs }).photo, hrs);
+  assert.equal(rpc.setPhoto(as('Rahul'), { file: null }).photo, null);
+  assert.equal(db.get('employee', rahul.id).photo, null);
+}));
