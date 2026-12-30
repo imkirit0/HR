@@ -60,10 +60,10 @@ test('wage rule and tax forms are configuration-driven', () => S(() => {
   assert.equal(rpc.taxCertificate(as('Rahul'), { tax_year: '2026-27' }).form, 'Form 130');
   assert.equal(rpc.taxCertificate(as('Rahul'), { tax_year: '2025-26' }).form, 'Form 16');
 }));
-test('attendance pairing never infers time; offline reader shows pending sync, not missing', () => S(() => {
+test('the day is marked from first entry to last exit; offline reader shows pending sync, not missing', () => S(() => {
   const P = (t, point) => ({ at: `2026-11-12T${t}:00`, point });
   const d = hr.pairDay([P('09:00', 'in'), P('12:30', 'in'), P('18:00', 'out')], '2026-11-12');
-  assert.deepEqual(d.intervals, [{ in: '12:30', out: '18:00' }]); assert.equal(d.minutes, 330); assert.deepEqual(d.exceptions, ['Missing exit after 09:00']);
+  assert.deepEqual(d.intervals, [{ in: '09:00', out: '18:00' }]); assert.equal(d.minutes, 540); assert.deepEqual(d.exceptions, []); // the middle punch is on record but does not change the day
   const open = hr.pairDay([{ at: '2026-11-16T09:12:00', point: 'in' }], '2026-11-16'); assert.equal(open.open, '09:12'); assert.equal(open.minutes, 0);
   const tx = db.one('device', x => x.name === 'Thrissur exit'); assert.equal(hr.deviceOnline(tx), false);
   const n = emp('Nimmy'); for (const p of db.find('punch', p => p.employee === n.id && p.at.startsWith('2026-11-13') && p.point === 'out')) db.remove('punch', p.id);
@@ -169,7 +169,7 @@ test('a reader set to auto counts in, out, in, out whatever its labels say, and 
   const dev = db.insert('device', { name: 'Auto', serial: 'AUTO1', point: 'auto', since: '2026-11-11', active: true });
   assert.deepEqual(hr.iclockPush('AUTO1', at('09:00:00') + at('09:01:30') + at('13:00:00') + at('14:00:00') + at('18:00:00') + e.device_user_id + '\t2026-11-10 09:00:00\t0\t1\n'), { saved: 5, duplicates: 1, unmapped: 0 });
   const row = () => rpc.employeeDay(as('Meera'), { employee: e.id, date: '2026-11-11' }).row;
-  assert.deepEqual(row().intervals, [{ in: '09:00', out: '13:00' }, { in: '14:00', out: '18:00' }]); assert.deepEqual(row().exceptions, []);
+  assert.deepEqual(row().intervals, [{ in: '09:00', out: '18:00' }]); assert.deepEqual(row().exceptions, []);
   hr.iclockPush('AUTO1', at('19:00:00')); assert.deepEqual([row().intervals, row().exceptions], [[{ in: '09:00', out: '19:00' }], []]); // an odd count on a finished day: first in, last out
   const three = ['09:00', '13:00', '14:00'].map(t => ({ at: '2026-11-11T' + t + ':00', source: 'biometric', device: dev.id }));
   assert.deepEqual(hr.inOut(['09:00:00', '09:01:30', '09:03:00', '18:00:00'].map(t => ({ at: '2026-11-11T' + t, source: 'biometric', device: dev.id }))).map(p => p.flag || p.point), ['in', 'duplicate', 'duplicate', 'out']); // a burst is one punch however long it runs
@@ -177,15 +177,15 @@ test('a reader set to auto counts in, out, in, out whatever its labels say, and 
   db.update('device', dev.id, { point: 'both' }); assert.equal(row().intervals.length, 0); // labels are trusted again
 }));
 
-test('a short exit counts as inside and lunch comes off a full day once', () => S(() => {
+test('exits in the middle of the day do not reduce the hours, and lunch comes off a full day once', () => S(() => {
   const P = (...ts) => ts.map((t, i) => ({ at: '2026-11-12T' + t + ':00', point: i % 2 ? 'out' : 'in' })); const day = (...ts) => { const d = hr.pairDay(P(...ts), '2026-11-12'); return [d.intervals.length, d.minutes, d.lunch]; };
-  assert.deepEqual(day('09:00', '11:00', '11:10', '18:00'), [2, 530, 0]); // both settings start at 0
+  assert.deepEqual(day('09:00', '11:00', '11:10', '18:00'), [1, 540, 0]); // lunch starts at 0
   for (const [k, v] of [['short_exit', 15], ['lunch', 40]]) db.update('setting', db.one('setting', s => s.key === `attendance.${k}_minutes`).id, { value: v });
   assert.deepEqual(day('09:00', '18:00'), [1, 500, 40]);
-  assert.deepEqual(day('09:00', '11:00', '11:15', '18:00'), [1, 500, 40]); // 15 minutes is still inside
-  assert.deepEqual(day('09:00', '11:00', '11:16', '18:00'), [2, 500, 24]); // 16 minutes out counts towards the 40
-  assert.deepEqual(day('09:00', '13:00', '14:00', '18:00'), [2, 480, 0]); // a longer lunch is not taken off twice
-  assert.deepEqual(day('09:00', '11:00', '11:10', '15:00', '15:10', '18:00'), [2, 500, 30]); // only one short exit a day is free, the second counts towards lunch
+  assert.deepEqual(day('09:00', '11:00', '11:15', '18:00'), [1, 500, 40]);
+  assert.deepEqual(day('09:00', '11:00', '11:16', '18:00'), [1, 500, 40]);
+  assert.deepEqual(day('09:00', '13:00', '14:00', '18:00'), [1, 500, 40]); // an hour out at lunch: the day is still first entry to last exit, less the lunch setting
+  assert.deepEqual(day('09:00', '11:00', '11:10', '15:00', '15:10', '18:00'), [1, 500, 40]);
   assert.deepEqual(day('09:00', '13:00'), [1, 240, 0]); // half day
   const open = hr.pairDay(P('09:00', '11:00', '11:10'), '2026-11-12', '2026-11-12T12:00:00'); assert.deepEqual([open.open, open.minutes, open.lunch], ['09:00', 0, 0]);
   for (const k of ['short_exit', 'lunch']) db.update('setting', db.one('setting', s => s.key === `attendance.${k}_minutes`).id, { value: 0 });
@@ -217,4 +217,9 @@ test('HR edits their own record but not their own pay; other staff still cannot'
   assert.equal(E.write(as('Meera'), 'employee', me, { work_mobile: '+91 90000 00001', bank_name: 'Test Bank' }).work_mobile, '+91 90000 00001');
   assert.throws(() => E.write(as('Meera'), 'employee', me, { tax_regime: 'old' }), /own pay details/);
   assert.throws(() => E.write(as('Aisha'), 'employee', emp('Aisha').id, { work_mobile: '1' }), /not allowed|own employee record/);
+}));
+
+test('the profile shows today\'s first entry and last exit', () => S(() => {
+  for (const e of db.all('employee')) { const p = E.read(as('Meera'), 'employee', e.id)._presence; assert.equal(!!p.first, ['present', 'away'].includes(p.status)); assert.equal(!!p.last, p.status === 'away'); }
+  assert.ok(db.all('employee').some(e => E.read(as('Meera'), 'employee', e.id)._presence.first), 'the seed has someone in today');
 }));
