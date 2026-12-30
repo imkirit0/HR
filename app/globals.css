@@ -5566,3 +5566,26 @@ a.kpi:hover {
     margin-right: 16px !important;
   }
 }
+
+/* Settings page: one row per setting, the value readable on the right, tables for lists */
+.set-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+.set-head h3 { font-size: 16px; margin: 0; }
+.set-row { display: flex; align-items: flex-start; gap: 16px; padding: 14px 18px; border-top: 1px solid var(--border); }
+.set-row .set-text { flex: 1 1 0; min-width: 0; }
+.set-row .set-meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.set-row .set-val { flex: none; max-width: 55%; text-align: right; }
+.set-row .set-num { font-size: 16px; color: var(--navy); background: var(--neutral-bg); border-radius: var(--r-pill); padding: 4px 12px; display: inline-block; }
+.set-row.big { flex-wrap: wrap; }
+.set-row.big .set-text { flex: 1 1 60%; }
+.set-row.big .set-val { order: 3; flex: 1 1 100%; max-width: 100%; text-align: left; overflow-x: auto; }
+.set-table { border-collapse: collapse; font-size: 13.5px; }
+.set-table th { text-align: left; font-weight: 600; color: var(--text-2); padding: 4px 18px 4px 0; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.set-table td { padding: 4px 18px 4px 0; white-space: nowrap; }
+.set-kv { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.set-kv > div { display: flex; flex-direction: column; gap: 2px; }
+.set-kv > div.wide { flex: 1 1 100%; align-items: flex-start; }
+@media (max-width: 640px) {
+  .set-row { flex-wrap: wrap; }
+  .set-row .set-text { flex: 1 1 100%; }
+  .set-row .set-val { max-width: 100%; text-align: left; flex: 1 1 auto; }
+}

@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { api, x, useLoad, useApp, useNav, Icon, Avatar, Chip, StateChip, Skeleton, Empty, ErrorBanner, Dialog, Input, Select, DatePicker, Bars, downloadCsv, parseCsv, fdate, fdt, inr, title, today, addDays, period } from './core';
+import { OFF } from './apps';
 import { Head, Panel } from './screens';
 import { Chatter } from './form';
 
@@ -116,18 +117,33 @@ function FFDue() { const { data } = useLoad(() => x('ffDue'), []);
   return <><Head title="Full-and-final due" /><div className="content"><div className="card table-wrap">{!data ? <Skeleton /> : !data.length ? <Empty icon="rupee" title="No settlements are pending" /> : <table className="list cards"><thead><tr><th>Employee</th><th>Last working day</th><th>F&amp;F due</th><th>Stage</th><th /></tr></thead><tbody>{data.map(s => <tr key={s.id} className="rec"><td><Link className="b" href={`/r/separation/${s.id}`}>{s.name}</Link></td><td>{fdate(s.lwd)}</td><td>{fdate(s.ff_due)}</td><td><StateChip model="separation" state={s.state} /></td><td>{s.overdue && <Chip tone="danger">Overdue</Chip>}</td></tr>)}</tbody></table>}</div></div></>; }
 
 // ============================== settings ==============================
+const SET_GROUP = { core: 'Company and employment', timeoff: 'Time off', settings: 'System', privacy: 'Privacy and records' };
+/** A setting's value as people read it: a list of rows becomes a small table, a plain list chips, a group of values a short list. No raw JSON. */
+function SetValue({ v, show }) {
+  const cell = x => (x == null ? 'No limit' : typeof x === 'object' ? JSON.stringify(x) : typeof x === 'number' && x >= 1000 ? x.toLocaleString('en-IN') : show(x)); const head = k => (k === 'upto' ? 'Up to' : title(k));
+  if (typeof v === 'boolean') return <Chip tone={v ? 'success' : undefined}>{v ? 'On' : 'Off'}</Chip>;
+  if (Array.isArray(v) && v.length && v.every(x => x && typeof x === 'object' && !Array.isArray(x))) { const cols = [...new Set(v.flatMap(Object.keys))];
+    return <table className="set-table"><thead><tr>{cols.map(c => <th key={c}>{head(c)}</th>)}</tr></thead><tbody>{v.map((r, i) => <tr key={i}>{cols.map(c => <td key={c} className="num">{cell(r[c])}</td>)}</tr>)}</tbody></table>; }
+  if (Array.isArray(v)) return <span className="row wrap gap4">{v.map(x => <Chip key={String(x)}>{title(String(x))}</Chip>)}</span>;
+  if (v && typeof v === 'object') return <div className="set-kv">{Object.entries(v).map(([k, x]) => (x && typeof x === 'object' ? <div key={k} className="wide"><span className="muted">{head(k)}</span><SetValue v={x} show={show} /></div> : <div key={k}><span className="muted">{head(k)}</span><b className="num">{cell(x)}</b></div>))}</div>;
+  return <b className="num set-num">{cell(v)}</b>;
+}
 function Settings({ arg }) { // FR-15.7: grouped by module, searchable, shows who changed each setting and when
-  const { toast, me } = useApp(); const { data, reload } = useLoad(() => api('r/setting', { query: { order: 'key asc' } }), []); const [q, setQ] = useState(''); const [edit, setEdit] = useState(null);
+  const { toast, me } = useApp(); const { data, reload } = useLoad(() => api('r/setting', { query: { order: 'key asc' } }), []); const [q, setQ] = useState(''); const [edit, setEdit] = useState(null); const [tab, setTab] = useState('');
   const inForce = {}; for (const s of data?.rows || []) if ((s.effective || '') <= today() && (s.effective || '') >= (inForce[s.key]?.effective || '')) inForce[s.key] = s;
-  const rows = (data?.rows || []).filter(s => (s.effective > today() || inForce[s.key] === s) && !['integration', 'system'].includes(s.module) && (!arg || s.module === arg) && (!q || `${s.label} ${s.key} ${s.description}`.toLowerCase().includes(q.toLowerCase()))); const mods = [...new Set(rows.map(s => s.module))];
+  const rows = (data?.rows || []).filter(s => (s.effective > today() || inForce[s.key] === s) && !['integration', 'system', ...OFF].includes(s.module) && (!arg || s.module === arg) && (!q || `${s.label} ${s.key} ${s.description}`.toLowerCase().includes(q.toLowerCase()))); const all = [...new Set(rows.map(s => s.module))]; const mods = all.filter(m => !tab || q || m === tab); // a search looks in every group
   const show = v => (typeof v === 'boolean' ? (v ? 'On' : 'Off') : typeof v === 'object' ? JSON.stringify(v) : typeof v === 'number' && v > 0 && v < 1 ? `${+(v * 100).toFixed(2)}%` : String(v));
   const canEdit = s => has(me, 'hh', 'sa') || (s.module === 'payroll' && has(me, 'pf'));
   const save = async () => { let value = edit.raw; try { if (typeof edit.value === 'object') value = JSON.parse(edit.raw); else if (typeof edit.value === 'number') { value = Number(edit.raw); if (Number.isNaN(value)) throw new Error(); } else if (typeof edit.value === 'boolean') value = edit.raw === true || edit.raw === 'true'; } catch { return toast('That value is not valid for this setting', { error: true }); }
     try { await x('saveSetting', { key: edit.key, value, effective: edit.eff || null }); toast(edit.eff > today() ? `Saved. Applies from ${fdate(edit.eff)}` : 'Setting saved'); setEdit(null); reload(); } catch (e) { toast(e.message, { error: true }); } };
-  return <><Head title={arg ? `${title(arg)} settings` : 'Settings'}><div className="search" style={{ maxWidth: 420 }}><Icon name="search" size={16} /><input id="hrms-search" placeholder="Search settings…" aria-label="Search settings" value={q} onChange={e => setQ(e.target.value)} /></div></Head>
-    <div className="content"><div className="page stack gap16">{!data ? <Skeleton /> : mods.map(mod => <div className="card" key={mod}><div className="pad"><h3 style={{ fontSize: 16 }}>{title(mod)}</h3></div>{rows.filter(s => s.module === mod).map(s => <div key={s.id} className="row" style={{ padding: '12px 16px', borderTop: '1px solid var(--border)', alignItems: 'flex-start' }}>
-      <div className="grow"><b>{s.label}</b>{s.effective > today() && <Chip tone="info" style={{ marginLeft: 8 }}>From {fdate(s.effective)}</Chip>}<div className="muted">{s.description}</div><div className="muted" style={{ fontSize: 12.5 }}>{s.updated_by ? `Changed by ${s.updated_by}, ${fdt(s.updated_at)}` : `Effective ${fdate(s.effective)}`}</div></div>
-      <code className="num" style={{ maxWidth: 420, overflowWrap: 'anywhere', textAlign: 'right' }}>{show(s.value)}</code>{canEdit(s) && <button className="btn sm" onClick={() => setEdit({ ...s, raw: typeof s.value === 'object' ? JSON.stringify(s.value, null, 2) : s.value, eff: '' })}>Change</button>}</div>)}</div>)}
+  return <><Head title={arg ? `${title(arg)} settings` : 'Settings'}><label className="findbox"><Icon name="search" size={16} /><input id="hrms-search" placeholder="Search settings…" aria-label="Search settings" value={q} onChange={e => setQ(e.target.value)} /></label></Head>
+    <div className="content"><div className="page stack gap16">
+      {data && !arg && all.length > 1 && <div className="tabs" role="tablist" aria-label="Setting groups">{['', ...all].map(m => <button key={m} role="tab" aria-selected={tab === m} className={tab === m ? 'on' : ''} onClick={() => setTab(m)}>{m ? SET_GROUP[m] || title(m) : 'All'} <span className="muted num">{rows.filter(s => !m || s.module === m).length}</span></button>)}</div>}
+      {!data ? <Skeleton /> : mods.map(mod => <section className="card" key={mod} aria-label={SET_GROUP[mod] || title(mod)}><div className="set-head"><h3>{SET_GROUP[mod] || title(mod)}</h3><span className="muted">{(n => `${n} setting${n === 1 ? '' : 's'}`)(rows.filter(s => s.module === mod).length)}</span></div>
+        {rows.filter(s => s.module === mod).map(s => { const big = s.value && typeof s.value === 'object'; return <div key={s.id} className={`set-row ${big ? 'big' : ''}`}>
+          <div className="set-text"><b>{s.label}</b>{s.effective > today() && <Chip tone="info" style={{ marginLeft: 8 }}>From {fdate(s.effective)}</Chip>}{s.description && <div className="muted">{s.description}</div>}<div className="set-meta">{s.updated_by ? `Changed by ${s.updated_by}, ${fdt(s.updated_at)}` : `In force since ${fdate(s.effective)}`}</div></div>
+          <div className="set-val"><SetValue v={s.value} show={show} /></div>
+          {canEdit(s) && <button className="btn sm" aria-label={`Change ${s.label}`} onClick={() => setEdit({ ...s, raw: typeof s.value === 'object' ? JSON.stringify(s.value, null, 2) : s.value, eff: '' })}>Change</button>}</div>; })}</section>)}
       {data && !rows.length && <Empty title="No settings match" />}</div></div>
     {edit && <Dialog title={edit.label} onClose={() => setEdit(null)} footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn primary" onClick={save}>Save setting</button></>}><div className="stack"><p className="muted" style={{ margin: 0 }}>{edit.description}</p>
       {typeof edit.value === 'boolean' ? <label className="row"><input type="checkbox" className="check" checked={edit.raw === true || edit.raw === 'true'} onChange={e => setEdit({ ...edit, raw: e.target.checked })} />Enabled</label> : typeof edit.value === 'object' ? <textarea className="input" style={{ minHeight: 220, fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 13 }} aria-label="Value" value={edit.raw} onChange={e => setEdit({ ...edit, raw: e.target.value })} /> : <input className="input" aria-label="Value" value={edit.raw} onChange={e => setEdit({ ...edit, raw: e.target.value })} />}
