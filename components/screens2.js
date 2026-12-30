@@ -177,10 +177,49 @@ function Overrides() { const { data } = useLoad(() => x('overrides'), []);
   return <><Head title="Overrides" /><div className="content"><div className="card table-wrap">{!data ? <Skeleton /> : !data.length ? <Empty icon="check" title="No rules have been overridden">Every override needs a reason and is listed here for the weekly review.</Empty> : <table className="list"><thead><tr><th>When</th><th>What</th><th>Reason</th></tr></thead><tbody>{data.map((o, i) => <tr key={i}><td className="nowrap">{fdt(o.at)}</td><td><Link href={o.link}>{o.what}</Link></td><td style={{ whiteSpace: 'normal' }}>{o.reason}</td></tr>)}</tbody></table>}</div></div></>; }
 
 // ============================== people ==============================
-function Departments() { const { data } = useLoad(() => x('departments'), []);
-  const n = (v, label, href, t) => <Link href={href} className="center" style={{ flex: 1, color: 'var(--text)' }}><b className="num" style={{ fontSize: 20, color: t && v ? `var(--${t})` : 'var(--navy)' }}>{v}</b><div className="muted" style={{ fontSize: 12.5 }}>{label}</div></Link>;
-  return <><Head title="Departments" /><div className="content">{!data ? <Skeleton /> : <div className="kgrid">{data.map(d => <div key={d.id} className="card pad stack"><div><h3 style={{ fontSize: 17 }}><Link href={`/r/department/${d.id}`}>{d.name}</Link></h3><span className="muted">{d.manager ? `Managed by ${d.manager}` : 'No manager set'}</span></div>
-    <div className="row">{n(d.headcount, 'Employees', `/a/employees/employees?d=${d.id}`)}{n(d.open, 'Open positions', '/a/recruitment/jobs')}{n(d.absent, 'Absent today', `/a/attendance/day?dep=${d.id}&loc=`, 'warning-text')}{n(d.pending, 'Pending approvals', '/a/approvals/inbox', 'danger')}</div></div>)}</div>}</div></>; }
+function Departments() {
+  const { data } = useLoad(() => x('departments'), []);
+  const stat = (v, label, href, toneClass) => (
+    <Link href={href} className={`dept-stat ${v ? toneClass || 'on' : ''}`}>
+      <b className="num">{v}</b>
+      <span>{label}</span>
+    </Link>
+  );
+  return (
+    <>
+      <Head title="Departments" />
+      <div className="content">
+        {!data ? (
+          <Skeleton />
+        ) : (
+          <div className="dept-grid">
+            {data.map(d => (
+              <section key={d.id} className="card dept-card" aria-labelledby={`dept-${d.id}`}>
+                <div className="dept-head">
+                  <div className="grow" style={{ minWidth: 0 }}>
+                    <h3 id={`dept-${d.id}`} className="ellipsis">
+                      <Link href={`/r/department/${d.id}`}>{d.name}</Link>
+                    </h3>
+                    <div className="dept-mgr ellipsis">{d.manager ? `Managed by ${d.manager}` : 'No manager set'}</div>
+                  </div>
+                  <Link href={`/r/department/${d.id}`} className="fig-arrow dept-arrow" aria-label={`Open ${d.name}`}>
+                    <Icon name="arrowUR" size={14} />
+                  </Link>
+                </div>
+                <div className="dept-stats">
+                  {stat(d.headcount, 'Employees', `/a/employees/employees?d=${d.id}`)}
+                  {stat(d.open, 'Open positions', '/a/recruitment/jobs')}
+                  {stat(d.absent, 'Absent today', `/a/attendance/day?dep=${d.id}&loc=`, 'warn')}
+                  {stat(d.pending, 'Pending approvals', '/a/approvals/inbox', 'danger')}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
 function OrgChart() { // FR-24.4: expandable tree; click-and-drag pan, zoom, and HR drag-to-reassign
   const nav = useNav(); const { me, toast, ask } = useApp(); const { data, reload } = useLoad(() => x('orgChart'), []);
   const [closed, setClosed] = useState({}); const [over, setOver] = useState(null);

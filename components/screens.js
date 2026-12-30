@@ -208,11 +208,122 @@ function AttReport() { // PRD 12.3: first entry, last exit, on-premises duration
     <div className="content"><div className="card table-wrap">{!data ? <Skeleton /> : <table className="list"><thead><tr><th>Employee</th><th>First entry</th><th>Last exit</th><th>On premises</th><th>Exceptions</th></tr></thead><tbody>{data.rows.map(r => <tr key={r.id}><td className="b">{r.name}</td><td className="num">{r.intervals[0]?.in || r.open || '-'}</td><td className="num">{r.intervals.at(-1)?.out || '-'}</td><td className="num">{r.total}</td><td style={{ color: 'var(--danger-text)' }}>{r.exceptions.join('; ')}</td></tr>)}</tbody></table>}</div></div></>;
 }
 function Kiosk() { // PRD 7.10 kiosk mode: scan badge or enter PIN, confirmation, auto-return after 5 seconds
-  const [on, setOn] = useState(false); const [code, setCode] = useState(''); const [res, setRes] = useState(null); const [err, setErr] = useState(''); const [clock, setClock] = useState(''); const ref = useRef();
+  const { me, apps } = useApp();
+  const [on, setOn] = useState(false); const [code, setCode] = useState(''); const [res, setRes] = useState(null); const [err, setErr] = useState('');
+  const [clock, setClock] = useState(() => new Date().toTimeString().slice(0, 5));
+  const ref = useRef();
+  const day = useLoad(() => x('dayView', { date: today() }), []);
+  const canDevices = apps?.some(a => a.key === 'attendance' && a.menus.some(m => m.key === 'devices'));
+
   useEffect(() => { const t = setInterval(() => setClock(new Date().toTimeString().slice(0, 5)), 1000); return () => clearInterval(t); }, []);
   useEffect(() => { if (!res && on) ref.current?.focus(); if (res) { const t = setTimeout(() => setRes(null), 5000); return () => clearTimeout(t); } }, [res, on]);
   const go = async e => { e.preventDefault(); setErr(''); try { setRes(await x('kioskPunch', { code })); } catch (ex) { setErr(ex.message); } setCode(''); };
-  if (!on) return <><Head title="Attendance kiosk" /><div className="content"><div className="card pad24 stack" style={{ maxWidth: 560 }}><p style={{ margin: 0 }}>Kiosk mode turns this tablet into a shared check-in point. Staff scan their badge or type their PIN; the screen confirms their name and time, then resets.</p><p className="muted" style={{ margin: 0 }}>Sign in on the kiosk tablet with a reception account so it has no access to HR or payroll data.</p><button className="btn primary" onClick={() => { setOn(true); document.documentElement.requestFullscreen?.().catch(() => {}); }}>Start kiosk mode</button></div></div></>;
+
+  const startKiosk = () => {
+    setOn(true);
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+
+  if (!on) {
+    const kpis = day.data?.kpis;
+    return (
+      <>
+        <Head title="Attendance kiosk">
+          <div className="row wrap right">
+            {canDevices && <Link className="btn" href="/a/attendance/devices"><Icon name="clock" size={16} />Devices</Link>}
+            <Link className="btn" href="/kiosk"><Icon name="arrowUR" size={16} />Open /kiosk URL</Link>
+            <button className="btn primary" onClick={startKiosk}><Icon name="play" size={15} />Start kiosk mode</button>
+          </div>
+        </Head>
+        <div className="content">
+          <div className="kiosk-shell">
+            <section className="card pad24 stack kiosk-setup">
+              <div className="row wrap" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+                <div className="row" style={{ gap: 12 }}>
+                  <span className="kiosk-badge"><Icon name="clock" size={22} /></span>
+                  <div>
+                    <h2 style={{ fontSize: 20 }}>Shared check-in terminal</h2>
+                    <div className="muted" style={{ fontSize: 13.5 }}>
+                      {me.location_name ? `${me.location_name} reception terminal` : 'Shared tablet attendance mode'}
+                    </div>
+                  </div>
+                </div>
+                <Chip tone="success">Ready</Chip>
+              </div>
+
+              <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.6, color: 'var(--text-2)' }}>
+                Turn this tablet or workstation into a dedicated self check-in kiosk. Staff scan their RFID badge or type their personal Kiosk PIN; the terminal records in/out, displays confirmation for 5 seconds, and resets automatically for the next person.
+              </p>
+
+              <div className="kiosk-steps">
+                <div className="kiosk-step">
+                  <span className="kiosk-step-n">1</span>
+                  <div>
+                    <b>Reception sign-in recommended</b>
+                    <div className="muted">Use a Reception account on lobby tablets so HR, salary, and employee records stay hidden.</div>
+                  </div>
+                </div>
+                <div className="kiosk-step">
+                  <span className="kiosk-step-n">2</span>
+                  <div>
+                    <b>Instant badge &amp; PIN recognition</b>
+                    <div className="muted">Supports USB/Bluetooth badge scanners and keyboard numeric PIN entry in a single auto-focused field.</div>
+                  </div>
+                </div>
+                <div className="kiosk-step">
+                  <span className="kiosk-step-n">3</span>
+                  <div>
+                    <b>Paired with biometric readers</b>
+                    <div className="muted">All kiosk punches sync directly into today&apos;s attendance day view and payroll registers.</div>
+                  </div>
+                </div>
+              </div>
+
+              {kpis && (
+                <div className="kiosk-stats">
+                  <div className="kiosk-stat">
+                    <b className="num">{kpis.inside}</b>
+                    <span>Inside now</span>
+                  </div>
+                  <div className="kiosk-stat">
+                    <b className="num">{kpis.expected}</b>
+                    <span>Expected today</span>
+                  </div>
+                  <div className="kiosk-stat">
+                    <b className="num">{kpis.online} / {kpis.devices}</b>
+                    <span>Readers online</span>
+                  </div>
+                </div>
+              )}
+
+              <div className="row wrap" style={{ paddingTop: 4, gap: 10 }}>
+                <button className="btn primary" onClick={startKiosk} style={{ height: 42, padding: '0 22px' }}>
+                  <Icon name="play" size={16} />Start kiosk mode
+                </button>
+                <Link className="btn" href="/kiosk" style={{ height: 42 }}>Direct terminal view</Link>
+              </div>
+            </section>
+
+            <section className="kiosk-preview" aria-label="Kiosk screen preview">
+              <div className="kiosk-preview-top">
+                <span>Live terminal preview</span>
+                <span className="kiosk-dot-live"><i />Full-screen ready</span>
+              </div>
+              <div className="kiosk-preview-body">
+                <div className="kiosk-preview-clock num">{clock}</div>
+                <div className="kiosk-preview-prompt">Scan badge or enter PIN</div>
+                <div className="kiosk-preview-pin" aria-hidden="true">••••</div>
+                <div className="kiosk-preview-foot">
+                  G-TEC HRMS · {me.location_name || 'Shared Kiosk'}
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </>
+    );
+  }
+
   return <div className="kiosk">{res ? <div role="status" aria-live="assertive"><Avatar name={res.name} photo={res.photo} size={140} /><h1 style={{ fontSize: 44, margin: '20px 0 8px' }}>{res.name}</h1><div style={{ fontSize: 28 }}>Checked {res.point === 'in' ? 'in' : 'out'} at {res.time}</div></div>
     : <form onSubmit={go}><div className="clock num">{clock}</div><h1 style={{ fontSize: 30, margin: '8px 0 24px' }}>Scan badge or enter PIN</h1><label className="sr" htmlFor="kiosk-pin">Badge or PIN</label><input id="kiosk-pin" ref={ref} type="password" inputMode="numeric" autoComplete="off" value={code} onChange={e => setCode(e.target.value)} onBlur={() => setTimeout(() => ref.current?.focus(), 50)} />
       <div style={{ minHeight: 30, marginTop: 14, fontSize: 18 }} role="alert">{err}</div><button type="button" className="btn ghost" style={{ color: '#fff', position: 'fixed', bottom: 16, right: 16 }} onClick={() => { document.exitFullscreen?.().catch(() => {}); setOn(false); }}>Exit kiosk</button></form>}</div>;
