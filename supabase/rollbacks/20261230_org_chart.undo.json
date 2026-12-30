@@ -1,0 +1,682 @@
+[
+ {
+  "model": "employee",
+  "id": 62018,
+  "was": {
+   "state": "pre_joining",
+   "active": false,
+   "job_title": "(absent)",
+   "location": "(absent)",
+   "employee_type": "(absent)",
+   "tags": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62050,
+  "was": {
+   "state": "pre_joining",
+   "active": false,
+   "job_title": "(absent)",
+   "location": "(absent)",
+   "employee_type": "(absent)",
+   "tags": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62058,
+  "was": {
+   "state": "pre_joining",
+   "active": false,
+   "job_title": "(absent)",
+   "location": "(absent)",
+   "employee_type": "(absent)",
+   "tags": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62016,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62024,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62034,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62046,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62048,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62054,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62068,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62086,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62104,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62106,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62172,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62206,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "department",
+  "id": 50007,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62012,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62020,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62022,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62026,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62028,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62030,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62156,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62176,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62186,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62200,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 79071,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 79118,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "department",
+  "id": 50009,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62088,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62092,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62094,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62098,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62108,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62110,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62112,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62114,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62116,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62120,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62122,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62124,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62126,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62128,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62130,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62132,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62134,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62138,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62140,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62142,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62144,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 79011,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 79076,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "department",
+  "id": 62006,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62102,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 79089,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "department",
+  "id": 254027,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62162,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62174,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62182,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62184,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62192,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "department",
+  "id": 254016,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62160,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62178,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "department",
+  "id": 62005,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62090,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62096,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62100,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62190,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 79004,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 79007,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 79026,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 79031,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 79045,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 79103,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 79107,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "department",
+  "id": 50011,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62036,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62038,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62040,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62042,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62044,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 79092,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "department",
+  "id": 50012,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "department",
+  "id": 50015,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62032,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62056,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62060,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62064,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62136,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62194,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62204,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62078,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62080,
+  "was": {
+   "manager": "(absent)"
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62082,
+  "was": {
+   "manager": "(absent)"
+  }
+ }
+]
