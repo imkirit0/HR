@@ -3822,11 +3822,6 @@ a.kpi:hover {
   box-shadow: var(--shadow-xs);
 }
 
-/* the calendar hangs off the whole pill, not the middle button, so it never runs off a phone screen */
-.datenav .select-wrap {
-  position: static;
-}
-
 .datenav > button {
   width: 28px;
   height: 28px;
@@ -3853,7 +3848,10 @@ a.kpi:hover {
   gap: 8px;
   justify-content: flex-start;
   white-space: nowrap;
-  font-weight: 600;
+}
+
+.cal-trigger .num {
+  flex: 1;
 }
 
 .cal-trigger > svg:first-child {
@@ -3862,6 +3860,7 @@ a.kpi:hover {
 }
 
 .datenav .cal-trigger {
+  font-weight: 600;
   border: 0;
   background: none;
   height: 28px;
@@ -3874,13 +3873,13 @@ a.kpi:hover {
 }
 
 /* Calendar popover (DatePicker in core.js) */
+/* portalled to <body> and placed by DatePicker, so it sits above dialogs (80) and below toasts (100) */
 .pop.datepop {
-  left: 0;
-  top: calc(100% + 6px);
-  width: 292px;
+  position: fixed;
+  width: min(292px, calc(100vw - 16px));
   min-width: 0;
   padding: 14px;
-  z-index: 85;
+  z-index: 95;
 }
 
 .cal-head {
@@ -4012,9 +4011,12 @@ a.kpi:hover {
     justify-content: center;
   }
 
-  .datenav .pop.datepop {
-    right: 0;
-    width: auto;
+  .pop.datepop {
+    width: min(340px, calc(100vw - 16px));
+  }
+
+  .datenav .cal-trigger .num {
+    flex: none;
   }
 
   .findbox {

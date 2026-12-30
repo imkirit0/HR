@@ -3,7 +3,7 @@
 // visitors, recognition wall, 9-box, skills, exit trends, policies, privacy centre and dashboards.
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { api, x, useLoad, useApp, useNav, Icon, Avatar, Chip, StateChip, Skeleton, Empty, ErrorBanner, Dialog, Input, Select, Bars, downloadCsv, parseCsv, fdate, fdt, inr, title, today, addDays, period } from './core';
+import { api, x, useLoad, useApp, useNav, Icon, Avatar, Chip, StateChip, Skeleton, Empty, ErrorBanner, Dialog, Input, Select, DatePicker, Bars, downloadCsv, parseCsv, fdate, fdt, inr, title, today, addDays, period } from './core';
 import { Head, Panel } from './screens';
 import { Chatter } from './form';
 
@@ -131,7 +131,7 @@ function Settings({ arg }) { // FR-15.7: grouped by module, searchable, shows wh
       {data && !rows.length && <Empty title="No settings match" />}</div></div>
     {edit && <Dialog title={edit.label} onClose={() => setEdit(null)} footer={<><button className="btn" onClick={() => setEdit(null)}>Cancel</button><button className="btn primary" onClick={save}>Save setting</button></>}><div className="stack"><p className="muted" style={{ margin: 0 }}>{edit.description}</p>
       {typeof edit.value === 'boolean' ? <label className="row"><input type="checkbox" className="check" checked={edit.raw === true || edit.raw === 'true'} onChange={e => setEdit({ ...edit, raw: e.target.checked })} />Enabled</label> : typeof edit.value === 'object' ? <textarea className="input" style={{ minHeight: 220, fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 13 }} aria-label="Value" value={edit.raw} onChange={e => setEdit({ ...edit, raw: e.target.value })} /> : <input className="input" aria-label="Value" value={edit.raw} onChange={e => setEdit({ ...edit, raw: e.target.value })} />}
-      <div><label className="lbl" htmlFor="eff">Effective from (leave empty to apply now)</label><input id="eff" type="date" className="input" min={addDays(today(), 1)} value={edit.eff} onChange={e => setEdit({ ...edit, eff: e.target.value })} /><div className="muted" style={{ marginTop: 4 }}>A future date keeps the current value until then, so past payroll is never recalculated with new rules.</div></div></div></Dialog>}</>;
+      <div><label className="lbl" htmlFor="eff">Effective from (leave empty to apply now)</label><DatePicker id="eff" min={addDays(today(), 1)} value={edit.eff} onChange={d => setEdit({ ...edit, eff: d })} /><div className="muted" style={{ marginTop: 4 }}>A future date keeps the current value until then, so past payroll is never recalculated with new rules.</div></div></div></Dialog>}</>;
 }
 function Users() {
   const { toast, meta, me } = useApp(); const { data, reload } = useLoad(() => api('r/user', { query: { order: 'name asc' } }), []); const [u, setU] = useState(null);
@@ -379,7 +379,7 @@ function Visitors() { // FR-16: expected, inside, overdue
     {n && <Dialog side title={n.walk_in ? 'Register walk-in' : 'Pre-register a visitor'} onClose={() => setN(null)} footer={<><button className="btn" onClick={() => setN(null)}>Cancel</button><button className="btn primary" disabled={!n.name || !n.host || !n.consent} onClick={add}>{n.walk_in ? 'Register and ask host' : 'Pre-register'}</button></>}><div className="stack">
       {[['name', 'Visitor name'], ['organisation', 'Organisation'], ['phone', 'Phone'], ['purpose', 'Purpose']].map(([k, l]) => <div key={k}><label className="lbl">{l}</label><input className="input" value={n[k] || ''} onChange={e => setN({ ...n, [k]: e.target.value })} /></div>)}
       <div><label className="lbl">Host</label><Input f={{ type: 'm2o', rel: 'employee' }} value={n.host} onChange={v => setN({ ...n, host: v })} /></div>
-      {!n.walk_in && <div><label className="lbl">Date</label><input type="date" className="input" min={today()} value={n.date || today()} onChange={e => setN({ ...n, date: e.target.value })} /></div>}
+      {!n.walk_in && <div><label className="lbl">Date</label><DatePicker required aria-label="Date" min={today()} value={n.date || today()} onChange={d => setN({ ...n, date: d })} /></div>}
       <div className="row"><div className="grow"><label className="lbl">Expected in</label><input type="time" className="input" value={n.expected_in || ''} onChange={e => setN({ ...n, expected_in: e.target.value })} /></div><div className="grow"><label className="lbl">Expected out</label><input type="time" className="input" value={n.expected_out || ''} onChange={e => setN({ ...n, expected_out: e.target.value })} /></div></div>
       {n.walk_in && <div><label className="lbl">ID shown</label><input className="input" value={n.id_doc || ''} onChange={e => setN({ ...n, id_doc: e.target.value })} /></div>}
       <label className="check-row"><input type="checkbox" className="check" checked={!!n.consent} onChange={e => setN({ ...n, consent: e.target.checked })} /><span>The visitor has been shown the visitor privacy notice. Visitor records are kept separately from employee attendance.</span></label></div></Dialog>}</>;

@@ -2,7 +2,7 @@
 // Model-specific parts of the record page: the employee form (PRD 7.6) and the panels other records need.
 import { useState } from 'react';
 import Link from 'next/link';
-import { api, x, useLoad, useApp, Icon, Avatar, Chip, Tag, Dialog, Input, Select, FileInput, fdate, fdt, inr, title, today, addDays } from './core';
+import { api, x, useLoad, useApp, Icon, Avatar, Chip, Tag, Dialog, Input, Select, DatePicker, FileInput, fdate, fdt, inr, title, today, addDays } from './core';
 import { menuFor } from './apps';
 import { Lines, Field, Row } from './form';
 
@@ -73,7 +73,7 @@ function EmployeeDocs({ id, canVerify, canAdd }) {
     {n && <Dialog title="Add document" onClose={() => setN(null)} footer={<><button className="btn" onClick={() => setN(null)}>Cancel</button><button className="btn primary" disabled={!n.name} onClick={add}>Add</button></>}><div className="stack">
       <div><label className="lbl">Name</label><input className="input" value={n.name || ''} onChange={e => setN({ ...n, name: e.target.value })} /></div>
       <div><label className="lbl">Category</label><Input f={{ type: 'sel', options: ['identity', 'address', 'education', 'experience', 'contract', 'certificate', 'other'] }} value={n.category} onChange={v => setN({ ...n, category: v })} /></div>
-      <div><label className="lbl">Expiry (if any)</label><input type="date" className="input" value={n.expiry || ''} onChange={e => setN({ ...n, expiry: e.target.value })} /></div><FileInput value={n.file} onChange={v => setN({ ...n, file: v })} capture /></div></Dialog>}</>;
+      <div><label className="lbl">Expiry (if any)</label><DatePicker aria-label="Expiry" value={n.expiry || ''} onChange={d => setN({ ...n, expiry: d })} /></div><FileInput value={n.file} onChange={v => setN({ ...n, file: v })} capture /></div></Dialog>}</>;
 }
 // Lifecycle actions happen only through buttons whose guards the server enforces (FR-02.5).
 export function employeeActions({ rec, refresh, setDialog, toast, ask }, me) {
@@ -94,7 +94,7 @@ function TransferDialog({ rec, onClose, onDone }) {
   return <Dialog wide title={`Transfer or promote ${rec.name}`} onClose={onClose} footer={<><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" onClick={go}>Send for approval</button></>}>
     <p className="muted" style={{ marginTop: 0 }}>Change only what is moving. After approval, the change is applied on its effective date and written to the record history.</p>
     <div className="fgrid" style={{ padding: 0 }}>{fields.map(n => <Row key={n} label={m.fields[n].label}><Input f={m.fields[n]} value={v[n] ?? rec[n]} name={names[n] ?? rec._n?.[n]} onChange={(val, nm) => { setV({ ...v, [n]: val }); setNames({ ...names, [n]: nm }); }} /></Row>)}</div>
-    <div className="row wrap" style={{ marginTop: 16, alignItems: 'flex-end' }}><div><label className="lbl" htmlFor="eff">Effective date</label><input id="eff" type="date" className="input" value={eff} onChange={e => setEff(e.target.value)} /></div><div className="grow"><label className="lbl" htmlFor="why">Reason</label><input id="why" className="input" value={reason} onChange={e => setReason(e.target.value)} /></div></div></Dialog>;
+    <div className="row wrap" style={{ marginTop: 16, alignItems: 'flex-end' }}><div><label className="lbl" htmlFor="eff">Effective date</label><DatePicker id="eff" value={eff} onChange={d => setEff(d)} /></div><div className="grow"><label className="lbl" htmlFor="why">Reason</label><input id="why" className="input" value={reason} onChange={e => setReason(e.target.value)} /></div></div></Dialog>;
 }
 function LetterDialog({ rec, onClose, onDone }) {
   const { toast } = useApp(); const { data } = useLoad(() => api('r/template', { query: { domain: [['state', '=', 'published'], ['kind', '!=', 'offer']] } }), []); const [t, setT] = useState(''); const [body, setBody] = useState('');
@@ -116,7 +116,7 @@ function DepartureWizard({ rec, onClose, onDone }) { // FR-13.7
   return <Dialog wide title={`Separation: ${rec.name}`} onClose={onClose} footer={<><button className="btn" onClick={step ? () => setStep(step - 1) : onClose}>{step ? 'Back' : 'Cancel'}</button>{step < 2 ? <button className="btn primary" disabled={step === 0 && (!v.reason || !v.lwd)} onClick={() => setStep(step + 1)}>Next</button> : <button className="btn danger" onClick={go}>Start separation</button>}</>}>
     <Steps steps={['Departure', 'Offboarding', 'Review']} at={step} />
     {step === 0 && <div className="stack"><div><label className="lbl">Departure reason</label><Input f={{ type: 'sel', options: reasons }} value={v.reason} onChange={x1 => setV({ ...v, reason: x1 })} /></div>
-      <div><label className="lbl">Last working day</label><input type="date" className="input" value={v.lwd} onChange={e => setV({ ...v, lwd: e.target.value })} /><div className="muted" style={{ marginTop: 4 }}>Notice period is {rec.notice_days || 30} days, which ends on {fdate(addDays(today(), rec.notice_days || 30))}.</div></div>
+      <div><label className="lbl">Last working day</label><DatePicker required aria-label="Last working day" value={v.lwd} onChange={d => setV({ ...v, lwd: d })} /><div className="muted" style={{ marginTop: 4 }}>Notice period is {rec.notice_days || 30} days, which ends on {fdate(addDays(today(), rec.notice_days || 30))}.</div></div>
       <label className="row"><input type="checkbox" className="check" checked={v.waiver} onChange={e => setV({ ...v, waiver: e.target.checked })} />Waive or buy out the remaining notice</label><div><label className="lbl">Note</label><textarea className="input" value={v.note || ''} onChange={e => setV({ ...v, note: e.target.value })} /></div></div>}
     {step === 1 && <div className="stack"><div><label className="lbl">Offboarding plan</label><Select value={v.plan || ''} onChange={e => setV({ ...v, plan: e.target.value })}><option value="">Default offboarding plan</option>{(plans?.rows || []).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></div>
       <div><div className="sect">Assets to recover</div>{(assets?.rows || []).map(a => <div key={a.id} className="row" style={{ padding: '4px 0' }}><Icon name="box" size={16} />{a.name} <span className="muted">{a.serial}</span></div>)}{assets && !assets.rows.length && <span className="muted">No assets are issued to this employee.</span>}</div>
@@ -137,7 +137,7 @@ function TripPanel({ rec, refresh, toast }) {
       <div className="table-wrap"><table className="list"><thead><tr><th>Date</th><th>Description</th><th>Type</th><th className="r">Amount</th><th>Receipt</th><th>Flags</th></tr></thead><tbody>{(data?.rows || []).map(e => <tr key={e.id}><td>{fdate(e.date, true)}</td><td><Link href={`/r/expense/${e.id}`}>{e.name}</Link></td><td>{title(e.kind)}</td><td className="r num">{inr(e.amount)}</td><td>{e.receipt ? <a href={`/api/file/${e.receipt}`} target="_blank" rel="noreferrer">View</a> : <span className="muted">None</span>}</td><td>{(e.flags || []).map(f => <Chip key={f} tone="danger">{title(f)}</Chip>)}</td></tr>)}</tbody></table></div>
       {data && !data.rows.length && <p className="muted pad" style={{ margin: 0 }}>No expenses logged yet.</p>}</div>
     {n && <Dialog side title="Add expense" onClose={() => setN(null)} footer={<><button className="btn" onClick={() => setN(null)}>Cancel</button><button className="btn primary" onClick={add}>Add expense</button></>}><div className="stack">
-      <div><label className="lbl">Date</label><input type="date" className="input" value={n.date} onChange={e => setN({ ...n, date: e.target.value })} /></div>
+      <div><label className="lbl">Date</label><DatePicker required aria-label="Date" value={n.date} onChange={d => setN({ ...n, date: d })} /></div>
       <div><label className="lbl">Type</label><Input f={{ type: 'sel', options: ['food', 'stay', 'transport', 'local', 'mileage', 'other'] }} value={n.kind} onChange={v => setN({ ...n, kind: v })} /></div>
       {n.kind === 'mileage' ? <div><label className="lbl">Distance (km)</label><input type="number" className="input" value={n.km || ''} onChange={e => setN({ ...n, km: Number(e.target.value) })} /><div className="muted">Amount is calculated from the configured rate per km.</div></div> : <div><label className="lbl">Amount (₹)</label><input type="number" inputMode="decimal" className="input" value={n.amount || ''} onChange={e => setN({ ...n, amount: Number(e.target.value) })} /></div>}
       <div><label className="lbl">Description</label><input className="input" value={n.name || ''} onChange={e => setN({ ...n, name: e.target.value })} /></div>

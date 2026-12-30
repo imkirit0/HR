@@ -2,7 +2,7 @@
 // Record page (PRD 7.5): action bar, segmented stage stepper, structured field grid, approval path, and chatter.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { api, x, upload, useLoad, useApp, useNav, Icon, Avatar, Chip, Skeleton, ErrorBanner, Input, Select, Value, fdate, fdt, title, rel, today, addDays } from './core';
+import { api, x, upload, useLoad, useApp, useNav, Icon, Avatar, Chip, Skeleton, ErrorBanner, Input, Select, DatePicker, Value, fdate, fdt, title, rel, today, addDays } from './core';
 import { menuFor } from './apps';
 import { EXTRA, EmployeeHeader, EmployeeTabs, employeeActions } from './extras';
 
@@ -233,7 +233,7 @@ export function Chatter({ model, id, stamp, onEmptyChange }) {
               <Select aria-label="Activity type" style={{ width: 150 }} value={act.type} onChange={e => setAct({ ...act, type: e.target.value })}>
                 {['todo', 'call', 'email', 'upload', 'approval', 'meeting'].map(t => <option key={t} value={t}>{{ todo: 'To-do', upload: 'Upload document' }[t] || title(t)}</option>)}
               </Select>
-              <input type="date" className="input" aria-label="Due date" style={{ width: 155 }} value={act.due} onChange={e => setAct({ ...act, due: e.target.value })} />
+              <DatePicker aria-label="Due date" style={{ width: 190 }} value={act.due} onChange={d => setAct({ ...act, due: d })} />
               {[['Today', 0], ['Tomorrow', 1], ['Next week', 7]].map(([l, n]) => (
                 <button key={l} className="btn sm" onClick={() => setAct({ ...act, due: addDays(today(), n) })}>{l}</button>
               ))}

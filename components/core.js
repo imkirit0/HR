@@ -1,6 +1,7 @@
 'use client';
 // Client foundation: API access, formatting, and the shared UI primitives every module reuses (PRD 5.2).
-import { Children, createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
+import { Children, createContext, useContext, useEffect, useLayoutEffect, useState, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { csvCell, csvValue } from '../lib/csv';
 import { capture, flush } from '../lib/offline';
@@ -197,38 +198,51 @@ export function Select({ value, onChange, children, id, className = '', style, d
   );
 }
 const DOW = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-/** Calendar popover in the house style. value, min and max are YYYY-MM-DD; onChange gets the picked day. */
-export function DatePicker({ value, onChange, min, max, 'aria-label': ariaLabel = 'Date' }) {
+/** Calendar popover in the house style, a drop-in for <input type="date">. value, min and max are YYYY-MM-DD.
+ * onChange gets the picked day, or '' when cleared (no Clear button when required). */
+export function DatePicker({ value, onChange, min, max, id, disabled, required, placeholder = 'Choose date', className = '', style, 'aria-label': ariaLabel }) {
   const [open, setOpen] = useState(false);
-  const [cur, setCur] = useState(value); // the day the keyboard is on; its month is the month shown
-  const ref = useRef(); const toGrid = useRef(false);
-  useEffect(() => {
-    if (!open) return;
-    const c = e => !ref.current?.contains(e.target) && setOpen(false);
-    const k = e => e.key === 'Escape' && (setOpen(false), ref.current?.querySelector('button')?.focus());
-    document.addEventListener('mousedown', c); document.addEventListener('keydown', k);
-    return () => { document.removeEventListener('mousedown', c); document.removeEventListener('keydown', k); };
-  }, [open]);
-  // month arrows keep their own focus; only opening and arrow keys move focus into the grid
-  useEffect(() => { if (open && toGrid.current) { toGrid.current = false; ref.current?.querySelector('[data-cur]')?.focus(); } }, [open, cur]);
+  const now = today();
   const clamp = d => (max && d > max ? max : min && d < min ? min : d);
   const ok = d => clamp(d) === d;
+  const [cur, setCur] = useState(value || clamp(now)); // the day the keyboard is on; its month is the month shown
+  const ref = useRef(); const pop = useRef(); const toGrid = useRef(false);
+  const close = refocus => { setOpen(false); if (refocus) ref.current?.querySelector('button')?.focus(); };
+  useEffect(() => {
+    if (!open) return;
+    const away = e => !ref.current?.contains(e.target) && !pop.current?.contains(e.target) && setOpen(false);
+    // capture, and stop there: a dialog under the calendar must not close on the same Escape
+    const k = e => { if (e.key === 'Escape') { e.stopPropagation(); close(true); } };
+    const gone = () => setOpen(false);
+    document.addEventListener('mousedown', away); document.addEventListener('keydown', k, true); window.addEventListener('scroll', away, true); window.addEventListener('resize', gone);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', k, true); window.removeEventListener('scroll', away, true); window.removeEventListener('resize', gone); };
+  }, [open]); // eslint-disable-line
+  // The popover is portalled to <body> and placed by hand, so a scrolling dialog body cannot clip it. Below the field, or above when there is no room.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const r = ref.current.getBoundingClientRect(), p = pop.current, h = p.offsetHeight;
+    const top = r.bottom + 6 + h <= innerHeight - 8 || r.top < h + 14 ? r.bottom + 6 : r.top - 6 - h;
+    p.style.left = Math.max(8, Math.min(r.left, innerWidth - p.offsetWidth - 8)) + 'px';
+    p.style.top = Math.max(8, Math.min(top, innerHeight - h - 8)) + 'px';
+  }, [open]);
+  // month arrows keep their own focus; only opening and arrow keys move focus into the grid
+  useEffect(() => { if (open && toGrid.current) { toGrid.current = false; pop.current?.querySelector('[data-cur]')?.focus(); } }, [open, cur]);
   const first = cur.slice(0, 8) + '01', [y, m] = cur.split('-').map(Number);
   const start = addDays(first, -new Date(first + 'T00:00:00').getDay());
   const shift = n => { const last = new Date(y, m + n, 0); setCur(clamp(iso(new Date(last.getFullYear(), last.getMonth(), Math.min(+cur.slice(8), last.getDate()))))); };
-  const pick = d => { setOpen(false); onChange(d); ref.current?.querySelector('button')?.focus(); };
+  const pick = d => { onChange(d); close(true); };
   const onKey = e => {
     const n = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
     if (!n && e.key !== 'PageUp' && e.key !== 'PageDown') return;
     e.preventDefault(); toGrid.current = true;
     if (n) setCur(clamp(addDays(cur, n))); else shift(e.key === 'PageUp' ? -1 : 1);
   };
-  const now = today();
-  return <div ref={ref} className="select-wrap">
-    <button type="button" className="select select-trigger cal-trigger" aria-haspopup="dialog" aria-expanded={open} aria-label={`${ariaLabel}: ${fdate(value)}`} onClick={() => { toGrid.current = true; setCur(value); setOpen(o => !o); }}>
-      <Icon name="calendar" size={15} /><span className="num">{new Date(value + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short' })} {fdate(value)}</span><Icon name="down" size={14} className={`select-chev ${open ? 'open' : ''}`} />
+  const shown = value ? `${new Date(value + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short' })} ${fdate(value)}` : '';
+  return <div ref={ref} className="select-wrap" style={style}>
+    <button type="button" id={id} disabled={disabled} className={`select select-trigger cal-trigger ${className}`} aria-haspopup="dialog" aria-expanded={open} aria-describedby={id && !ariaLabel ? id + '-value' : undefined} aria-label={ariaLabel ? `${ariaLabel}: ${value ? fdate(value) : 'not set'}` : undefined} onClick={() => { toGrid.current = true; setCur(value || clamp(now)); setOpen(o => !o); }}>
+      <Icon name="calendar" size={15} /><span id={id && id + '-value'} className={`num ellipsis ${shown ? '' : 'muted'}`}>{shown || placeholder}</span><Icon name="down" size={14} className={`select-chev ${open ? 'open' : ''}`} />
     </button>
-    {open && <div className="pop datepop" role="dialog" aria-label={`Choose ${ariaLabel.toLowerCase()}`}>
+    {open && createPortal(<div ref={pop} className="pop datepop" role="dialog" aria-label={`Choose ${(ariaLabel || 'date').toLowerCase()}`} onMouseDown={e => e.stopPropagation()}>
       <div className="cal-head"><b aria-live="polite">{MONTHS[m - 1]} {y}</b>
         <button type="button" className="btn ghost icon sm" aria-label="Previous month" disabled={!!min && first <= min} onClick={() => shift(-1)}><Icon name="left" size={16} /></button>
         <button type="button" className="btn ghost icon sm" aria-label="Next month" disabled={!!max && addDays(first, 31).slice(0, 7) > max.slice(0, 7)} onClick={() => shift(1)}><Icon name="chev" size={16} /></button></div>
@@ -237,8 +251,9 @@ export function DatePicker({ value, onChange, min, max, 'aria-label': ariaLabel 
         {Array.from({ length: 42 }, (_, i) => addDays(start, i)).map(d => <button type="button" key={d} disabled={!ok(d)} tabIndex={d === cur ? 0 : -1} data-cur={d === cur ? '' : undefined} aria-label={fdate(d)} aria-pressed={d === value} aria-current={d === now ? 'date' : undefined}
           className={`cal-day ${d.slice(0, 7) !== cur.slice(0, 7) ? 'out' : ''} ${d === value ? 'on' : ''} ${d === now ? 'today' : ''}`} onClick={() => pick(d)}>{+d.slice(8)}</button>)}
       </div>
-      <div className="cal-foot">{[['Today', now], ['Yesterday', addDays(now, -1)]].map(([l, d]) => <button type="button" key={l} className="btn sm" disabled={!ok(d)} onClick={() => pick(d)}>{l}</button>)}</div>
-    </div>}
+      <div className="cal-foot">{[['Today', now], ['Yesterday', addDays(now, -1)]].filter(([, d]) => ok(d)).map(([l, d]) => <button type="button" key={l} className="btn sm" onClick={() => pick(d)}>{l}</button>)}
+        {!required && value && <button type="button" className="btn ghost sm right" onClick={() => pick('')}>Clear</button>}</div>
+    </div>, document.body)}
   </div>;
 }
 export function Input({ f, value, name, onChange, id, invalid }) {
@@ -247,7 +262,7 @@ export function Input({ f, value, name, onChange, id, invalid }) {
     case 'm2o': return <M2O id={id} rel={f.rel} value={value} name={name} onChange={onChange} />;
     case 'sel': return <Select id={id} className={invalid ? 'invalid' : ''} value={value ?? ''} onChange={e => onChange(e.target.value || null)}><option value=""></option>{f.options.map(o => <option key={o} value={o}>{f.labels?.[o] || title(o)}</option>)}</Select>;
     case 'bool': return <input id={id} type="checkbox" className="check" checked={!!value} onChange={e => onChange(e.target.checked)} />;
-    case 'date': return <input id={id} type="date" className={cls} value={value ?? ''} onChange={e => onChange(e.target.value || null)} />;
+    case 'date': return <DatePicker id={id} className={invalid ? 'invalid' : ''} value={value ?? ''} onChange={d => onChange(d || null)} />;
     case 'datetime': return <input id={id} type="datetime-local" className={cls} value={(value || '').slice(0, 16)} onChange={e => onChange(e.target.value ? e.target.value + ':00' : null)} />;
     case 'text': return <textarea id={id} className={cls} value={value ?? ''} onChange={e => onChange(e.target.value)} />;
     case 'int': case 'num': case 'money': return <input id={id} type="number" inputMode="decimal" step={f.type === 'int' ? 1 : 'any'} className={cls} value={value ?? ''} onChange={e => onChange(e.target.value === '' ? null : Number(e.target.value))} />;
