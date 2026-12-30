@@ -241,7 +241,7 @@ export function AppRow({ a, badge, onPick }) {
   );
 }
 
-function LeftRail({ apps, app, menu, badge, mini, setMini, mobOpen, setMobOpen }) {
+function LeftRail({ apps, app, badge, mini, setMini, mobOpen, setMobOpen }) {
   const nav = useNav();
   const ws = useMemo(() => workspacesFor(apps), [apps]);
   const isHome = nav.path.length === 0 && !nav.q.get('apps');
@@ -286,37 +286,21 @@ function LeftRail({ apps, app, menu, badge, mini, setMini, mobOpen, setMobOpen }
               {w.apps.map(a => {
                 const active = app?.key === a.key;
                 const count = badge?.[a.key] || 0;
-                const primaryMenus = a.menus.filter(m => !m.group).slice(0, 6);
                 return (
-                  <div key={a.key}>
-                    <Link
-                      href={appHref(a)}
-                      className={`rail-item ${active ? 'on' : ''}`}
-                      title={a.label}
-                      aria-current={active ? 'true' : undefined}
-                      onClick={closeMob}
-                    >
-                      <span className="rail-ico" style={active ? { color: a.color } : undefined}>
-                        <Icon name={a.icon} size={17} />
-                      </span>
-                      <span className="rail-label grow ellipsis">{a.label}</span>
-                      {count > 0 && <span className="badge" aria-label={`${count} pending`}>{count}</span>}
-                    </Link>
-                    {active && !mini && primaryMenus.length > 1 && (
-                      <div className="rail-sub">
-                        {primaryMenus.map(m => (
-                          <Link
-                            key={m.key}
-                            href={`/a/${a.key}/${m.key}`}
-                            className={menu?.key === m.key ? 'active' : ''}
-                            onClick={closeMob}
-                          >
-                            <span className="ellipsis">{m.label}</span>
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <Link
+                    key={a.key}
+                    href={appHref(a)}
+                    className={`rail-item ${active ? 'on' : ''}`}
+                    title={a.label}
+                    aria-current={active ? 'true' : undefined}
+                    onClick={closeMob}
+                  >
+                    <span className="rail-ico" style={active ? { color: a.color } : undefined}>
+                      <Icon name={a.icon} size={17} />
+                    </span>
+                    <span className="rail-label grow ellipsis">{a.label}</span>
+                    {count > 0 && <span className="badge" aria-label={`${count} pending`}>{count}</span>}
+                  </Link>
                 );
               })}
             </div>
@@ -653,7 +637,7 @@ export default function App() {
     <AppCtx.Provider value={ctx}>
       <div className={`app-shell ${mini ? 'rail-mini' : ''}`}>
         <a href="#main" className="sr">Skip to content</a>
-        <LeftRail apps={apps} app={app} menu={menu} badge={home.data?.badge} mini={mini} setMini={toggleMini} mobOpen={mobOpen} setMobOpen={setMobOpen} />
+        <LeftRail apps={apps} app={app} badge={home.data?.badge} mini={mini} setMini={toggleMini} mobOpen={mobOpen} setMobOpen={setMobOpen} />
         <div className="main-col">
           <TopBar apps={apps} app={app} home={home.data} reloadHome={home.reload} setDialog={setDialog} openPalette={() => setPalette(true)} onOpenMobMenu={() => setMobOpen(true)} theme={theme} setTheme={setTheme} />
           {app && <SubNav app={app} menu={menu} />}
