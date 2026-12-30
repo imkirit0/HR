@@ -223,3 +223,9 @@ test('the profile shows today\'s first entry and last exit', () => S(() => {
   for (const e of db.all('employee')) { const p = E.read(as('Meera'), 'employee', e.id)._presence; assert.equal(!!p.first, ['present', 'away'].includes(p.status)); assert.equal(!!p.last, p.status === 'away'); }
   assert.ok(db.all('employee').some(e => E.read(as('Meera'), 'employee', e.id)._presence.first), 'the seed has someone in today');
 }));
+
+test('apps that are not rolled out are hidden from every menu, Super Admin included', async () => {
+  const { appsFor, OFF, APPS } = await import('../components/apps.js'); const keys = appsFor({ roles: ['su'] }, {}, { models: {} }).map(a => a.key);
+  assert.deepEqual(keys, ['employees', 'timeoff', 'attendance', 'payroll', 'approvals', 'dashboards', 'settings']);
+  assert.ok(OFF.every(k => APPS.some(a => a.key === k)), 'every hidden key names a real app');
+});

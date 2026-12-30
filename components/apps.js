@@ -152,8 +152,10 @@ export const APPS = [
 ];
 
 const allowed = (me, x) => me.roles.includes('su') || ((!x.roles || x.roles.some(r => me.roles.includes(r))) && !(x.hideFor && x.hideFor.some(r => me.roles.includes(r))));
+// Not rolled out yet: hidden from everyone's menus, nothing is deleted. Take a key out of this list to bring its app back.
+export const OFF = ['recruitment', 'onboarding', 'appraisals', 'travel', 'helpdesk', 'visitors', 'assets', 'compliance', 'recognition', 'budget'];
 export function appsFor(me, can, meta) {
-  return APPS.filter(a => allowed(me, a)).map(a => ({ ...a, menus: a.menus.filter(m => allowed(me, m) && (!m.model || me.roles.includes('su') || Object.keys(meta.models[m.model]?.access || {}).some(r => me.roles.includes(r)))) })).filter(a => a.menus.length);
+  return APPS.filter(a => !OFF.includes(a.key) && allowed(me, a)).map(a => ({ ...a, menus: a.menus.filter(m => allowed(me, m) && (!m.model || me.roles.includes('su') || Object.keys(meta.models[m.model]?.access || {}).some(r => me.roles.includes(r)))) })).filter(a => a.menus.length);
 }
 export const findMenu = (apps, appKey, menuKey) => { const app = apps.find(a => a.key === appKey); return { app, menu: app?.menus.find(m => m.key === menuKey) || app?.menus[0] }; };
 // Header workspaces: each groups the apps a role can open. An app not listed here falls into "More".
