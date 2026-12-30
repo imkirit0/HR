@@ -35,12 +35,12 @@ function Login() {
     setBusy(true);
     const auth = supabase().auth.mfa;
     try {
+      const res = await fetch('/api/me', { headers: { 'x-hrms': '1' } }); // asked first: an account that already has an authenticator is not held up while two-step is off
+      if ((await res.json().catch(() => null))?.code !== 'mfa') return enter();
       const { data: factors, error } = await auth.listFactors();
       if (error) throw error;
       if (factors.totp[0]) setMfa({ id: factors.totp[0].id });
       else {
-        const res = await fetch('/api/me', { headers: { 'x-hrms': '1' } });
-        if ((await res.json().catch(() => null))?.code !== 'mfa') return enter();
         for (const f of factors.all.filter(f => f.status !== 'verified')) await auth.unenroll({ factorId: f.id }); // left over from an unfinished setup
         const { data, error: e } = await auth.enroll({ factorType: 'totp', issuer: 'G-TEC HRMS' });
         if (e) throw e;

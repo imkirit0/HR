@@ -35,7 +35,8 @@ Demo accounts are listed on the sign-in page (set `NEXT_PUBLIC_DEMO_LOGINS=1`). 
 
 1. Create a project, then `npx supabase link --project-ref <ref>` and `npx supabase db push` (applies `supabase/migrations`).
 2. Put the project URL, publishable key and secret key in `.env.local` (or your host's environment variables).
-3. In Supabase Auth: turn **off** public sign-ups and keep TOTP MFA enabled. HR and Super Admin users set up an authenticator
+3. In Supabase Auth: turn **off** public sign-ups and keep TOTP MFA enabled. Two-step sign-in is off until `HRMS_TWO_STEP=1`
+   is set. With it on, HR and Super Admin users set up an authenticator
    app at their first sign-in; the API refuses them without it. If someone loses their phone, remove their factor in Supabase
    Auth and they set it up again.
 4. Real installation: set `SEED_PASSWORD`, then `npm run seed -- --config --admin you@example.com`. It creates the settings,
