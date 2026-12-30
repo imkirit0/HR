@@ -3199,72 +3199,98 @@ table.list tfoot td {
 }
 
 .smart {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 6px;
-  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 10px;
+  padding: 14px 18px;
   border-bottom: 1px solid var(--border);
-  background: var(--surface-2);
+  background: linear-gradient(180deg, var(--surface-2) 0%, rgba(255, 255, 255, 0.72) 100%);
   border-radius: var(--r-card) var(--r-card) 0 0;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
-.smart button,
-.smart a {
-  flex: 1 1 0;
-  min-width: 92px;
+.smart-item {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 10px;
-  border: 1px solid rgba(15, 36, 72, 0.07);
-  border-radius: 12px;
+  gap: 11px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
   background: var(--surface);
   box-shadow: var(--shadow-xs);
   cursor: pointer;
   text-align: left;
   color: var(--text);
   text-decoration: none !important;
-  transition: border-color 0.14s var(--ease), transform 0.12s var(--ease), box-shadow 0.14s var(--ease);
-}
-
-.smart button:hover,
-.smart a:hover {
-  border-color: rgba(26, 110, 232, 0.25);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-xs);
-}
-
-.smart svg {
-  flex: none;
-  width: 17px;
-  height: 17px;
-}
-
-.smart span {
   min-width: 0;
+  transition: border-color 0.14s var(--ease), background 0.14s var(--ease), transform 0.12s var(--ease), box-shadow 0.14s var(--ease);
 }
 
-.smart b {
-  display: block;
-  font-size: 13.5px;
-  line-height: 1.15;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.smart-item:hover {
+  border-color: color-mix(in srgb, var(--royal) 32%, transparent);
+  background: var(--navy-50);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.09);
 }
 
-.smart small {
+.smart-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--navy-50);
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  flex: none;
+  transition: background 0.14s var(--ease), color 0.14s var(--ease);
+}
+
+.smart-item:hover .smart-ico {
+  background: var(--navy);
+  color: #fff;
+}
+
+.smart-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.smart-body small {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.smart .warn b {
+.smart-body b {
+  display: block;
+  margin-top: 2px;
+  font: 700 16px/1.15 var(--font-head);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.smart-item.warn {
+  border-color: color-mix(in srgb, var(--warning) 28%, transparent);
+  background: color-mix(in srgb, var(--warning-bg) 42%, #fff);
+}
+
+.smart-item.warn .smart-ico {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.smart-item.warn:hover .smart-ico {
+  background: var(--warning);
+  color: #fff;
+}
+
+.smart-item.warn b {
   color: var(--warning-text);
 }
 
