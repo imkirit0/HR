@@ -89,7 +89,7 @@ test('access: least privilege, masking, segregation of duties', () => S(async ()
   assert.equal(E.list(rahul, 'leave').rows.some(l => l.employee !== emp('Rahul').id && !rahul.team.has(l.employee)), false);
   assert.equal(E.list(anjali, 'employee').rows.filter(r => r.id !== emp('Anjali').id).some(r => r.ctc !== undefined || r.dob !== undefined), false);
   assert.equal(E.list(anjali, 'payslip').rows.some(p => p.employee !== emp('Anjali').id), false);
-  assert.throws(() => E.write(neha, 'employee', emp('Meera').id, { job_title: 'HR Head' }), /cannot change your own/);
+  assert.throws(() => E.write(neha, 'employee', emp('Meera').id, { tax_regime: 'old' }), /own pay details/); // HR edits the rest of their own record
   assert.throws(() => E.write(rahul, 'employee', emp('Aisha').id, { job_title: 'x' }), /not allowed/);
   const own = E.create(priya, 'leave', { type: type('SL').id, from: '2026-12-10', to: '2026-12-10' }); E.act(priya, 'leave', own.id, 'submit');
   const ap = db.one('approval', a => a.record === own.id); assert.equal(E.myStep(priya, ap), -1); assert.throws(() => E.decide(priya, ap.id, 'approve'), /own request|not waiting/);
@@ -210,4 +210,11 @@ test('everyone can set their own photo, HR anyone\'s, nobody else\'s', () => S((
   const hrs = file('Meera'); assert.equal(rpc.setPhoto(as('Meera'), { employee: other.id, file: hrs }).photo, hrs);
   assert.equal(rpc.setPhoto(as('Rahul'), { file: null }).photo, null);
   assert.equal(db.get('employee', rahul.id).photo, null);
+}));
+
+test('HR edits their own record but not their own pay; other staff still cannot', () => S(() => {
+  const me = emp('Meera').id;
+  assert.equal(E.write(as('Meera'), 'employee', me, { work_mobile: '+91 90000 00001', bank_name: 'Test Bank' }).work_mobile, '+91 90000 00001');
+  assert.throws(() => E.write(as('Meera'), 'employee', me, { tax_regime: 'old' }), /own pay details/);
+  assert.throws(() => E.write(as('Aisha'), 'employee', emp('Aisha').id, { work_mobile: '1' }), /not allowed|own employee record/);
 }));
