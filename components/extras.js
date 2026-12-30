@@ -34,7 +34,7 @@ export function EmployeeHeader({ m, rec, draft, set, canWrite, refresh, toast })
 }
 const TABS = [
   ['Resume', null], ['Work Information', ['entity', 'location', 'work_address', 'cost_centre', 'employee_type', 'work_arrangement', 'shift', 'leave_approver', 'expense_approver', 'timezone', 'joining', 'confirmation', 'probation_end', 'notice_days', 'lwd', 'secondary_roles', 'tags', 'job_title']],
-  ['Private Information', ['private_address', 'personal_email', 'personal_phone', 'emergency_contact', 'emergency_phone', 'dob', 'gender', 'marital', 'nationality', 'dependants', 'passport', 'pan', 'aadhaar_ref', 'uan', 'esic_no', 'bank_name', 'bank_account', 'ifsc', 'birthday_optin'], true],
+  ['Private Information', ['private_address', 'permanent_address', 'personal_email', 'personal_phone', 'emergency_contact', 'emergency_phone', 'dob', 'gender', 'marital', 'father_name', 'blood_group', 'disability', 'nationality', 'dependants', 'passport', 'pan', 'aadhaar_ref', 'uan', 'esic_no', 'bank_name', 'bank_account', 'ifsc', 'birthday_optin'], true],
   ['Payroll', ['pay_group', 'structure', 'ctc', 'tax_regime', 'pf_applicable', 'esi_applicable'], true], ['Skills', null], ['HR Settings', ['user', 'kiosk_pin', 'badge_id', 'device_user_id', 'rehire_eligible', 'retention_category', 'departure_reason']], ['Documents', null], ['Reporting Line', null],
 ];
 const LEVEL = { Beginner: 25, Intermediate: 55, Advanced: 75, Expert: 92, Fluent: 85, Native: 100 };
