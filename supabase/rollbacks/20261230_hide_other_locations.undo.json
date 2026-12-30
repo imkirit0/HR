@@ -1,0 +1,16 @@
+[
+ {
+  "model": "location",
+  "id": 50004,
+  "was": {
+   "active": true
+  }
+ },
+ {
+  "model": "location",
+  "id": 50005,
+  "was": {
+   "active": true
+  }
+ }
+]

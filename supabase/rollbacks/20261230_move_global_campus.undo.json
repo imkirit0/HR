@@ -1,0 +1,30 @@
+[
+ {
+  "model": "employee",
+  "id": 62078,
+  "was": {
+   "department": 254027
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62080,
+  "was": {
+   "department": 254027
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62082,
+  "was": {
+   "department": 50009
+  }
+ },
+ {
+  "model": "employee",
+  "id": 62084,
+  "was": {
+   "department": 50009
+  }
+ }
+]
