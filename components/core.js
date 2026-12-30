@@ -196,6 +196,51 @@ export function Select({ value, onChange, children, id, className = '', style, d
     </div>
   );
 }
+const DOW = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** Calendar popover in the house style. value, min and max are YYYY-MM-DD; onChange gets the picked day. */
+export function DatePicker({ value, onChange, min, max, 'aria-label': ariaLabel = 'Date' }) {
+  const [open, setOpen] = useState(false);
+  const [cur, setCur] = useState(value); // the day the keyboard is on; its month is the month shown
+  const ref = useRef(); const toGrid = useRef(false);
+  useEffect(() => {
+    if (!open) return;
+    const c = e => !ref.current?.contains(e.target) && setOpen(false);
+    const k = e => e.key === 'Escape' && (setOpen(false), ref.current?.querySelector('button')?.focus());
+    document.addEventListener('mousedown', c); document.addEventListener('keydown', k);
+    return () => { document.removeEventListener('mousedown', c); document.removeEventListener('keydown', k); };
+  }, [open]);
+  // month arrows keep their own focus; only opening and arrow keys move focus into the grid
+  useEffect(() => { if (open && toGrid.current) { toGrid.current = false; ref.current?.querySelector('[data-cur]')?.focus(); } }, [open, cur]);
+  const clamp = d => (max && d > max ? max : min && d < min ? min : d);
+  const ok = d => clamp(d) === d;
+  const first = cur.slice(0, 8) + '01', [y, m] = cur.split('-').map(Number);
+  const start = addDays(first, -new Date(first + 'T00:00:00').getDay());
+  const shift = n => { const last = new Date(y, m + n, 0); setCur(clamp(iso(new Date(last.getFullYear(), last.getMonth(), Math.min(+cur.slice(8), last.getDate()))))); };
+  const pick = d => { setOpen(false); onChange(d); ref.current?.querySelector('button')?.focus(); };
+  const onKey = e => {
+    const n = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (!n && e.key !== 'PageUp' && e.key !== 'PageDown') return;
+    e.preventDefault(); toGrid.current = true;
+    if (n) setCur(clamp(addDays(cur, n))); else shift(e.key === 'PageUp' ? -1 : 1);
+  };
+  const now = today();
+  return <div ref={ref} className="select-wrap">
+    <button type="button" className="select select-trigger cal-trigger" aria-haspopup="dialog" aria-expanded={open} aria-label={`${ariaLabel}: ${fdate(value)}`} onClick={() => { toGrid.current = true; setCur(value); setOpen(o => !o); }}>
+      <Icon name="calendar" size={15} /><span className="num">{new Date(value + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short' })} {fdate(value)}</span><Icon name="down" size={14} className={`select-chev ${open ? 'open' : ''}`} />
+    </button>
+    {open && <div className="pop datepop" role="dialog" aria-label={`Choose ${ariaLabel.toLowerCase()}`}>
+      <div className="cal-head"><b aria-live="polite">{MONTHS[m - 1]} {y}</b>
+        <button type="button" className="btn ghost icon sm" aria-label="Previous month" disabled={!!min && first <= min} onClick={() => shift(-1)}><Icon name="left" size={16} /></button>
+        <button type="button" className="btn ghost icon sm" aria-label="Next month" disabled={!!max && addDays(first, 31).slice(0, 7) > max.slice(0, 7)} onClick={() => shift(1)}><Icon name="chev" size={16} /></button></div>
+      <div className="cal-grid" role="group" aria-label={`${MONTHS[m - 1]} ${y}`} onKeyDown={onKey}>
+        {DOW.map(d => <span key={d} className="cal-dow" aria-hidden="true">{d}</span>)}
+        {Array.from({ length: 42 }, (_, i) => addDays(start, i)).map(d => <button type="button" key={d} disabled={!ok(d)} tabIndex={d === cur ? 0 : -1} data-cur={d === cur ? '' : undefined} aria-label={fdate(d)} aria-pressed={d === value} aria-current={d === now ? 'date' : undefined}
+          className={`cal-day ${d.slice(0, 7) !== cur.slice(0, 7) ? 'out' : ''} ${d === value ? 'on' : ''} ${d === now ? 'today' : ''}`} onClick={() => pick(d)}>{+d.slice(8)}</button>)}
+      </div>
+      <div className="cal-foot">{[['Today', now], ['Yesterday', addDays(now, -1)]].map(([l, d]) => <button type="button" key={l} className="btn sm" disabled={!ok(d)} onClick={() => pick(d)}>{l}</button>)}</div>
+    </div>}
+  </div>;
+}
 export function Input({ f, value, name, onChange, id, invalid }) {
   const cls = `input ${invalid ? 'invalid' : ''}`;
   switch (f.type) {

@@ -3663,8 +3663,11 @@ a.kpi:hover {
   padding-bottom: 6px;
 }
 
+/* min-width 0 keeps the labels on the gridlines when the track is narrower than twelve labels */
 .tl .hours span {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
 }
 
 .tl .r {
@@ -3680,18 +3683,20 @@ a.kpi:hover {
   background: var(--surface-2);
 }
 
+/* hour gridlines: 12 columns, 08:00 to 20:00, lined up with the labels above */
 .tl .track {
   position: relative;
-  height: 22px;
-  background: var(--surface-2);
-  border-radius: 999px;
+  height: 100%;
+  background: linear-gradient(to right, var(--border) 1px, transparent 1px) 0 0 / calc(100% / 12) 100%;
+  border-right: 1px solid var(--border);
 }
 
 .tl .bar {
   position: absolute;
-  top: 2px;
-  height: 18px;
-  border-radius: 999px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 16px;
+  border-radius: 6px;
   background: var(--navy);
 }
 
@@ -3709,7 +3714,9 @@ a.kpi:hover {
   color: var(--info-text);
   font-weight: 600;
   font-size: 12px;
-  padding: 1px 8px;
+  height: 22px;
+  line-height: 22px;
+  padding: 0 10px;
 }
 
 .tl .bar.dangling {
@@ -3725,6 +3732,299 @@ a.kpi:hover {
   background: var(--red);
   z-index: 2;
   pointer-events: none;
+}
+
+.tl .now::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+}
+
+.tl-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 2px 4px 14px;
+}
+
+.tl-head b {
+  font: 700 16px var(--font-head);
+  letter-spacing: -0.01em;
+}
+
+.tl-legend {
+  margin-left: auto;
+  gap: 6px 16px;
+  font-size: 12.5px;
+}
+
+/* KPI cards that filter or link: icon badge and a pressed state */
+.kpi {
+  position: relative;
+}
+
+.kpi > i {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--navy-50);
+  color: var(--navy);
+}
+
+.kpi.danger > i {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+.kpi.pick {
+  cursor: pointer;
+  transition: border-color 0.14s var(--ease), background 0.14s var(--ease);
+}
+
+.kpi.pick:hover {
+  border-color: var(--navy-100);
+}
+
+.kpi.on,
+.kpi.on:hover {
+  border-color: var(--navy);
+  background: var(--navy-50);
+  box-shadow: 0 0 0 1px var(--navy);
+}
+
+.kpi.on > i {
+  background: var(--navy);
+  color: #fff;
+}
+
+/* Day stepper: previous day, calendar, next day in one pill */
+.datenav {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 0 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+/* the calendar hangs off the whole pill, not the middle button, so it never runs off a phone screen */
+.datenav .select-wrap {
+  position: static;
+}
+
+.datenav > button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--text-2);
+}
+
+.datenav > button:hover:not(:disabled) {
+  background: var(--navy-50);
+  color: var(--navy);
+}
+
+.datenav > button:disabled {
+  color: var(--border-strong);
+  cursor: not-allowed;
+}
+
+.cal-trigger {
+  gap: 8px;
+  justify-content: flex-start;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.cal-trigger > svg:first-child {
+  flex: none;
+  color: var(--navy);
+}
+
+.datenav .cal-trigger {
+  border: 0;
+  background: none;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px;
+}
+
+.datenav .cal-trigger:hover {
+  background: var(--surface-2);
+}
+
+/* Calendar popover (DatePicker in core.js) */
+.pop.datepop {
+  left: 0;
+  top: calc(100% + 6px);
+  width: 292px;
+  min-width: 0;
+  padding: 14px;
+  z-index: 85;
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 0 10px 8px;
+}
+
+.cal-head b {
+  flex: 1;
+  font: 700 15px var(--font-head);
+  letter-spacing: -0.01em;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.cal-dow {
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 4px 0 6px;
+}
+
+.cal-day {
+  aspect-ratio: 1;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+  font: 500 13px var(--font-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.cal-day.out {
+  color: var(--muted);
+}
+
+.cal-day:hover:not(:disabled):not(.on) {
+  background: var(--navy-50);
+  color: var(--navy);
+}
+
+.cal-day.today {
+  box-shadow: inset 0 0 0 1.5px var(--navy);
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.cal-day.on {
+  background: var(--navy);
+  color: #fff;
+  font-weight: 700;
+}
+
+.cal-day:disabled {
+  color: var(--border-strong);
+  cursor: not-allowed;
+}
+
+.cal-day:focus-visible {
+  outline: 2px solid var(--royal);
+  outline-offset: 1px;
+}
+
+.cal-foot {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* Search box with its icon, for control panels */
+.findbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 200px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.14s var(--ease), box-shadow 0.14s var(--ease);
+}
+
+.findbox:focus-within {
+  border-color: var(--royal);
+  box-shadow: 0 0 0 3px rgba(26, 110, 232, 0.14);
+}
+
+.findbox input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+@media (max-width: 767px) {
+  .datenav {
+    flex: 1 1 100%;
+    height: 44px;
+  }
+
+  .datenav > button {
+    width: 38px;
+    height: 38px;
+  }
+
+  .datenav .select-wrap {
+    flex: 1;
+  }
+
+  .datenav .cal-trigger {
+    width: 100%;
+    height: 38px;
+    justify-content: center;
+  }
+
+  .datenav .pop.datepop {
+    right: 0;
+    width: auto;
+  }
+
+  .findbox {
+    flex: 1 1 160px;
+    height: 44px;
+  }
+
+  .tl-legend {
+    margin-left: 0;
+  }
 }
 
 .bars {
