@@ -65,7 +65,8 @@ const LEVEL = { Beginner: 25, Intermediate: 55, Advanced: 75, Expert: 92, Fluent
 export function EmployeeTabs({ m, rec, draft, set, canWrite, tab, setTab, toast, refresh }) {
   const { me } = useApp(); const hidden = rec._hidden || []; const tabs = TABS.filter(([, gs]) => !gs || gs.some(g => g[1].some(f => !hidden.includes(f))));
   const [name, groups, lock] = tabs[Math.min(tab, tabs.length - 1)];
-  const shows = n => m.fields[n] && !hidden.includes(n) && !(rec.id && !(n in rec) && m.fields[n].group && !canWrite); // the same test Field uses, so a heading never stands over nothing const resume = draft.resume ?? rec.resume ?? []; const skills = draft.skills ?? rec.skills ?? [];
+  const shows = n => m.fields[n] && !hidden.includes(n) && !(rec.id && !(n in rec) && m.fields[n].group && !canWrite); // the same test Field uses, so a heading never stands over nothing
+  const resume = draft.resume ?? rec.resume ?? []; const skills = draft.skills ?? rec.skills ?? [];
   const canSkill = canWrite || rec.id === me.employee; const [editResume, setEditResume] = useState(false);
   return <>
     <div className="tabs" role="tablist">{tabs.map(([t, , lk], i) => <button key={t} role="tab" aria-selected={i === tab} className={i === tab ? 'on' : ''} onClick={() => setTab(i)}>{t}{lk && <Icon name="lock" size={14} style={{ color: 'var(--warning)' }} />}</button>)}</div>
