@@ -263,7 +263,10 @@ export function Input({ f, value, name, onChange, id, invalid }) {
     case 'sel': return <Select id={id} className={invalid ? 'invalid' : ''} value={value ?? ''} onChange={e => onChange(e.target.value || null)}><option value=""></option>{f.options.map(o => <option key={o} value={o}>{f.labels?.[o] || title(o)}</option>)}</Select>;
     case 'bool': return <input id={id} type="checkbox" className="check" checked={!!value} onChange={e => onChange(e.target.checked)} />;
     case 'date': return <DatePicker id={id} className={invalid ? 'invalid' : ''} value={value ?? ''} onChange={d => onChange(d || null)} />;
-    case 'datetime': return <input id={id} type="datetime-local" className={cls} value={(value || '').slice(0, 16)} onChange={e => onChange(e.target.value ? e.target.value + ':00' : null)} />;
+    case 'datetime': { // the calendar for the day, the browser's time box for the time; same YYYY-MM-DDTHH:MM:00 value as before
+      const d = (value || '').slice(0, 10), t = (value || '').slice(11, 16);
+      return <div className="row"><DatePicker id={id} className={invalid ? 'invalid' : ''} style={{ flex: 1 }} value={d} onChange={x => onChange(x ? `${x}T${t || '09:00'}:00` : null)} /><input type="time" className={cls} style={{ width: 128, flex: 'none' }} aria-label="Time" disabled={!d} value={t} onChange={e => onChange(`${d}T${e.target.value || '00:00'}:00`)} /></div>;
+    }
     case 'text': return <textarea id={id} className={cls} value={value ?? ''} onChange={e => onChange(e.target.value)} />;
     case 'int': case 'num': case 'money': return <input id={id} type="number" inputMode="decimal" step={f.type === 'int' ? 1 : 'any'} className={cls} value={value ?? ''} onChange={e => onChange(e.target.value === '' ? null : Number(e.target.value))} />;
     case 'tags': return <input id={id} className={cls} value={(value || []).join(', ')} placeholder="Comma separated" onChange={e => onChange(e.target.value.split(',').map(s => s.trimStart()).filter((s, i, a) => s || i === a.length - 1))} onBlur={e => onChange(e.target.value.split(',').map(s => s.trim()).filter(Boolean))} />;
