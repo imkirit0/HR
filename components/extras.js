@@ -13,8 +13,23 @@ const Steps = ({ steps, at }) => <div className="steps" style={{ marginBottom: 1
 function SmartButtons({ id }) {
   const { apps } = useApp(); const { data } = useLoad(() => x('employeeSummary', { id }), [id]);
   if (!data?.length) return null;
-  return <div className="smart">{data.map(s => { const t = s.model && menuFor(apps, s.model); const href = s.link || (t?.app ? `/a/${t.app.key}/${t.menu.key}?v=list&cf=${encodeURIComponent(JSON.stringify(s.domain))}` : '#');
-    return <Link key={s.key} href={href} className={s.warn ? 'warn' : ''}><Icon name={s.icon} size={20} style={{ color: 'var(--navy)' }} /><span><b className="num">{s.value}</b><small>{s.label}</small></span></Link>; })}</div>;
+  return (
+    <div className="smart" aria-label="Employee summary metrics">
+      {data.map(s => {
+        const t = s.model && menuFor(apps, s.model);
+        const href = s.link || (t?.app ? `/a/${t.app.key}/${t.menu.key}?v=list&cf=${encodeURIComponent(JSON.stringify(s.domain))}` : '#');
+        return (
+          <Link key={s.key} href={href} className={`smart-item ${s.warn ? 'warn' : ''}`}>
+            <span className="smart-ico"><Icon name={s.icon} size={18} /></span>
+            <span className="smart-body">
+              <small>{s.label}</small>
+              <b className="num">{s.value}</b>
+            </span>
+          </Link>
+        );
+      })}
+    </div>
+  );
 }
 export function EmployeeHeader({ m, rec, draft, set, canWrite, refresh, toast }) {
   const { me } = useApp(); const p = rec._presence || {}; const F = n => <Field key={n} m={m} name={n} {...{ rec, draft, set, canWrite }} />;
